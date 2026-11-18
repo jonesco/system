@@ -14,16 +14,16 @@ The shared design language for Jonesco sites (jonescoartdept.com and jonesco.com
 ## Use it
 
 ```html
-<link rel="stylesheet" href="https://design.jonesco.com/v/3.6.0/system.css">
-<link rel="stylesheet" href="https://design.jonesco.com/v/3.6.0/patterns.css"> <!-- optional -->
+<link rel="stylesheet" href="https://design.jonesco.com/v/3.7.0/system.css">
+<link rel="stylesheet" href="https://design.jonesco.com/v/3.7.0/patterns.css"> <!-- optional -->
 <link rel="stylesheet" href="/css/site.css"> <!-- the site's own, last -->
 ```
 
 Pin an exact version. Each release is frozen at `design.jonesco.com/v/<version>/` (system.css, patterns.css, fonts, logos). To release: tag it, freeze it, push both:
 
 ```sh
-git tag v3.6.0 && ./scripts/publish-version.sh v3.6.0
-git add v/3.6.0 && git commit -m "Publish 3.6.0" && git push && git push --tags
+git tag v3.7.0 && ./scripts/publish-version.sh v3.7.0
+git add v/3.7.0 && git commit -m "Publish 3.7.0" && git push && git push --tags
 ```
 
 Never edit a `v/` folder once it’s pushed. jsDelivr (`cdn.jsdelivr.net/gh/jonesco/system@<version>/`) still serves every tag too, as a fallback.
