@@ -45,7 +45,23 @@
 <span class="sys-tag sys-tag--md">Medium</span>
 <span class="sys-tag sys-tag--md sys-tag--light">Medium</span>
 </div></div>
-<div class="dodont"><div><b>Do</b><p>Use for one short status, category or id: New, Vol. 1, Case Study #5487, SVG.</p></div><div class="dont"><b>Don’t</b><p>Use as a button or for sentences. A tag never takes a click.</p></div></div>
+<h3>Selectable</h3>
+<p>A tag that filters is a button: <code>.sys-tag--select</code> on a <code>&lt;button type="button" aria-pressed&gt;</code>. It rests as a newsprint pill with black type. Chosen, it turns black with white type and a small ✕ that says one tap clears it. Use the medium size for a row of filters.</p>
+<div class="demo"><div class="demo-stage" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<button type="button" class="sys-tag sys-tag--md sys-tag--select" aria-pressed="false">Serif</button>
+<button type="button" class="sys-tag sys-tag--md sys-tag--select" aria-pressed="true">Sans serif</button>
+<button type="button" class="sys-tag sys-tag--md sys-tag--select" aria-pressed="false">Display</button>
+<button type="button" class="sys-tag sys-tag--md sys-tag--select" aria-pressed="false">Handwriting</button>
+</div></div>
+<h3>Selectable, on black</h3>
+<p>On a black band or bar, add <code>.sys-tag--on-black</code>. The tag rests dark gray, the color of a <a href="text-input.html">text input on black</a>, with white type. Chosen, it turns white with black type and the ✕.</p>
+<div class="demo"><div class="demo-stage on-dark" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+<button type="button" class="sys-tag sys-tag--md sys-tag--select sys-tag--on-black" aria-pressed="false">Serif</button>
+<button type="button" class="sys-tag sys-tag--md sys-tag--select sys-tag--on-black" aria-pressed="true">Sans serif</button>
+<button type="button" class="sys-tag sys-tag--md sys-tag--select sys-tag--on-black" aria-pressed="false">Display</button>
+<button type="button" class="sys-tag sys-tag--md sys-tag--select sys-tag--on-black" aria-pressed="false">Handwriting</button>
+</div></div>
+<div class="dodont"><div><b>Do</b><p>Use for one short status, category or id: New, Vol. 1, Case Study #5487, SVG. Use the selectable tag for a filter a person can turn on and off.</p></div><div class="dont"><b>Don’t</b><p>Use a plain tag as a button or for sentences. A tag never takes a click; only the selectable tag does.</p></div></div>
 <h2>Status levels</h2>
 <p>When a page needs more than one level of status, step down in weight instead of adding colors: Critical is the dark tag, Warning a pill outline, Working the light tag.</p>
 <div class="demo"><div class="demo-stage" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
@@ -60,11 +76,14 @@
 <tr><td>White</td><td><code>.sys-tag--white</code></td><td>White pill, black caps; on newsprint or a color</td></tr>
 <tr><td>Accent</td><td><code>.sys-tag--accent</code></td><td>Magenta pill (<code>--accent</code>), white caps; works on white, newsprint and black</td></tr>
 <tr><td>Warning</td><td><code>.sys-tag--outline</code></td><td>Thin black outline, black caps</td></tr>
+<tr><td>Selectable</td><td><code>.sys-tag--select</code> on a <code>&lt;button aria-pressed&gt;</code></td><td>Newsprint pill, black caps; chosen: black pill, white caps and a ✕; hover darkens it slightly; focus draws a thin magenta ring</td></tr>
+<tr><td>Selectable on black</td><td><code>.sys-tag--select .sys-tag--on-black</code></td><td>Dark gray pill (#2b2b2b), white caps; chosen: white pill, black caps and a ✕</td></tr>
 <tr><td>Small</td><td>default</td><td>24px tall, 12px type</td></tr>
 <tr><td>Medium</td><td><code>.sys-tag--md</code></td><td>32px tall, 13px type</td></tr>
 </table>
 <h2>Stipulations</h2>
 <ul>
+<li><b>A tag never takes a click, except the selectable tag.</b> The selectable tag is the one tag that is a button: a filter that is on or off, with <code>aria-pressed</code>. Chosen, it always shows the ✕, and tapping it clears the choice. A row of them is a set of filters, never a menu or a form.</li>
 <li><b>Tags are pills.</b> Only tags and the <a href="toggle.html">toggle</a> are rounded; everything else stays square, so a tag can never be mistaken for a button.</li>
 <li>No border on dark, light or white tags. The Warning outline is the one exception.</li>
 <li><b>Light on white, white on anything else.</b> On a white page use the light tag; on newsprint or a color use the white tag, so the tag always shows against what’s behind it. Dark works on any light background.</li>
@@ -77,5 +96,6 @@
 </ul>
 </main>
 <script src="../docs/docs.js"></script>
+<script>document.querySelectorAll('.sys-tag--select').forEach(function(b){b.addEventListener('click',function(){b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true')})})</script>
 </body>
 </html>
