@@ -32,12 +32,21 @@
 <div class="demo"><div class="demo-stage">
 <div class="cs-row"><div class="sys-content-switcher sys-content-switcher--md" role="group" aria-label="Technique"><button type="button" aria-pressed="true">All</button><button type="button" aria-pressed="false">SVG</button><button type="button" aria-pressed="false">CSS</button></div><input class="sys-input cs-field" type="search" placeholder="Search" aria-label="Search"></div>
 </div></div>
+<h3>On black</h3>
+<p>On a black band, bar or header, the field turns dark gray with white type and no border. Add <code>.sys-input--dark</code>. Focus draws a thin white border, and selected text turns yellow with black type.</p>
+<div class="demo"><div class="demo-stage on-dark">
+<div class="field-demo">
+  <label class="sys-field"><span class="sys-field__label">Name</span><input class="sys-input sys-input--dark" type="text" placeholder="Your name" autocomplete="off"></label>
+  <label class="sys-field"><span class="sys-field__label">Search</span><input class="sys-input sys-input--dark" type="search" value="american uncial" aria-label="Search"></label>
+</div>
+</div></div>
 <h2>Parts</h2>
 <table><tr><th>Part</th><th>Markup</th><th>Look</th></tr>
 <tr><td>Field</td><td><code>.sys-field</code>, a <code>&lt;label&gt;</code> around the parts</td><td>Stacked, 6px apart</td></tr>
 <tr><td>Label</td><td><code>.sys-field__label</code></td><td>13px caps label</td></tr>
 <tr><td>Input</td><td><code>input.sys-input</code> or <code>textarea.sys-input</code></td><td>40px tall (textarea 112px and up), newsprint, no border; thin black border on focus; 16px body</td></tr>
 <tr><td>Search</td><td><code>input.sys-input</code> with <code>type="search"</code></td><td>Leads with a 16px magnifying glass, 12px in; the text starts after it</td></tr>
+<tr><td>On black</td><td><code>.sys-input--dark</code> added to the input</td><td>Dark gray (#2b2b2b) with white type and a #9a9a9a placeholder; no border at rest; thin white border on focus; white magnifier and clear mark</td></tr>
 <tr><td>Help</td><td><code>.sys-field__help</code> (optional)</td><td>14px, muted</td></tr>
 <tr><td>Error</td><td><code>aria-invalid="true"</code> on the input, <code>.sys-field__error</code> after it</td><td>A thin magenta rule around the field, kept on focus; the message under it in bold magenta</td></tr>
 </table>
@@ -48,6 +57,7 @@
 <li>Square corners. Focus draws a thin black border (the space is held by a clear border, so nothing shifts); no glow and no second ring.</li>
 <li>Labels sit above in caps. Placeholder text is a hint, never the label.</li>
 <li><b>Errors are magenta:</b> a thin magenta rule around the field and a bold magenta message under it that says what to do (“Add the rest of the address”). Never red. Set <code>aria-invalid="true"</code> and point <code>aria-describedby</code> at the message.</li>
+<li><b>On black, fields are dark gray, never white.</b> A field on a black band or bar uses <code>.sys-input--dark</code>: white type, no border at rest, a thin white border on focus (the focus border is always the surface’s ink), and selected text turns yellow with black type. Don’t use newsprint on black. On a white band in a dark theme, use the normal field.</li>
 <li>Body text is 16px so phones don’t zoom in when the field gets focus.</li>
 </ul>
 </main>

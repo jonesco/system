@@ -56,7 +56,7 @@ const NAV = [
 ];
 
 (function () {
-  const VERSION = "3.5.0";   // the latest release; the footer and the intro banner show it
+  const VERSION = "3.6.0";   // the latest release; the footer and the intro banner show it
   document.documentElement.dataset.version = VERSION;
   const root = document.body.dataset.root || "";
   const page = document.body.dataset.page || "index";

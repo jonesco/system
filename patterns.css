@@ -258,6 +258,15 @@ textarea.sys-input { height: auto; min-height: 112px; padding: 10px 12px; line-h
 .sys-input[type="search"] { padding-left: 38px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-width='2'%3E%3Ccircle cx='6.5' cy='6.5' r='5'/%3E%3Cpath d='M10.2 10.2L15 15'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 12px 50%; background-size: 16px 16px; }
 .sys-input::-webkit-search-cancel-button { filter: grayscale(1) brightness(0); cursor: pointer; }
 .sys-input[aria-invalid="true"], .sys-input[aria-invalid="true"]:focus { border-color: var(--accent); }   /* error: a magenta rule all the way around, kept on focus */
+/* Text input on black (3.6.0): the same field on a black band or bar. <input class="sys-input sys-input--dark">
+   Dark gray, white type, no border at rest. Focus draws the thin border in white, the ink of a black surface. Selected text
+   turns yellow with black type. An error still draws the magenta rule. */
+.sys-input--dark { background-color: #2b2b2b; color: #fff; border-color: transparent; }
+.sys-input--dark::placeholder { color: #9a9a9a; }
+.sys-input--dark:focus { border-color: #fff; }
+.sys-input--dark::selection { background: var(--highlight); color: #000; }
+.sys-input--dark[type="search"] { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2'%3E%3Ccircle cx='6.5' cy='6.5' r='5'/%3E%3Cpath d='M10.2 10.2L15 15'/%3E%3C/svg%3E"); }
+.sys-input--dark::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; width: 16px; height: 16px; margin: 0 0 0 8px; filter: none; cursor: pointer; background: center / 16px no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2'%3E%3Cpath d='M3 3l10 10M13 3L3 13'/%3E%3C/svg%3E"); }
 .sys-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sys-field__label { font-family: var(--font-label); font-weight: 700; font-size: var(--size-tag); letter-spacing: var(--track-label); text-transform: uppercase; }
 .sys-field__help { font-size: 14px; line-height: 1.4; color: var(--muted); }
