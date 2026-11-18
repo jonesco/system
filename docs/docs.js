@@ -19,6 +19,7 @@ const NAV = [
   ]],
   ["Components", [
     ["components/header", "Header"],
+    ["components/menu", "Menu & menu button"],
     ["components/footer", "Footer"],
     ["components/section-head", "Section heading"],
     ["components/tag", "Tag"],
@@ -68,7 +69,7 @@ const NAV = [
   header.className = "sys-header";
   header.innerHTML = `<div class="sys-bar docs-bar"><a class="sys-brand" href="${root}index.html"><img class="docs-mark" src="${root}icons/jonesco-system.svg" alt=""><span>Jonesco.design</span></a>
     <nav class="sys-nav"><a href="${root}foundations/logo.html">Foundations</a><a href="${root}components/header.html">Components</a><a class="opt" href="https://github.com/jonesco/system">GitHub</a></nav>
-    <button class="docs-menu-btn" type="button" aria-expanded="false" aria-controls="docs-side">Menu</button></div>`;
+    <button class="sys-menu-btn docs-menu-btn" type="button" aria-expanded="false" aria-controls="docs-side">Menu</button></div>`;
 
   // sidebar; on phones it's the menu, opened from the header
   const side = document.createElement("aside");

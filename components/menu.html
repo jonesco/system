@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="../icons/jonesco-system.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="../icons/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Menu &amp; menu button · Jonesco.design</title>
+  <link rel="stylesheet" href="../system.css">
+  <link rel="stylesheet" href="../patterns.css">
+  <link rel="stylesheet" href="../docs/docs.css">
+  <style>
+    /* Static mock-ups of the two menus, drawn open in their frames */
+    .menu-drop { background: var(--ink); color: var(--paper); border-top: 1px solid var(--line-dark); padding: 0 var(--gutter) 24px; }
+    .menu-drop a { display: block; padding: 16px 0 14px; border-bottom: 1px solid var(--line-dark); font-family: var(--font-label); font-weight: 700;
+      font-size: 22px; text-transform: uppercase; text-decoration: none; }
+    .menu-drop a:hover { color: var(--highlight); border-bottom-color: var(--highlight); }
+    .menu-side { background: var(--paper); padding: 24px var(--gutter) 32px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+    .menu-side h4 { grid-column: 1 / -1; margin: 12px 0 4px; }
+    .menu-side a { padding: 11px 0 11px 12px; font-size: 16px; text-decoration: none; border-left: 3px solid transparent; }
+    .menu-side a.is-current { border-left-color: var(--highlight); font-weight: 700; }
+    .menu-side a:hover { color: var(--magenta); }
+  </style>
+</head>
+<body data-root="../" data-page="components/menu">
+<main class="docs-main">
+<h1>Menu &amp; menu button</h1>
+<p class="lead">When a header’s links don’t fit beside the logo, they move behind one plain word: Menu. The button is the same everywhere; the menu it opens is the site’s own.</p>
+
+<h2>The button</h2>
+<div class="demo"><div class="demo-stage on-dark" style="display:flex;gap:48px;align-items:center;justify-content:center">
+<button class="sys-menu-btn" type="button" aria-expanded="false" style="margin-right:0">Menu</button>
+<button class="sys-menu-btn" type="button" aria-expanded="true" style="margin-right:0">Close</button>
+</div></div>
+<p>Caps label type, no border and no fill, white on the black header. Hover and keyboard focus turn it yellow, like every link on black. It swaps to “Close” while its menu is open.</p>
+
+<h2>In the header</h2>
+<div class="demo"><div class="demo-stage flush">
+<header class="sys-header" style="position:static"><div class="sys-wrap sys-bar" style="height:var(--hdr-sm)"><a class="sys-brand" href="#"><img class="docs-mark" src="../icons/jonesco-system.svg" alt=""><span style="font-size:24px">Jonesco.design</span></a><button class="sys-menu-btn" type="button" aria-expanded="false">Menu</button></div></header>
+</div></div>
+<p>The button sits where the links were, at the right margin. Its padding is pulled back 8px, so the word, not the invisible hit area, lines up with the page edge.</p>
+
+<h2>The menus</h2>
+<p>Two menus use the button. Pick by how much the site has to hold.</p>
+
+<h3>Drop-down panel</h3>
+<p>For a handful of links, such as jonesco.com’s five. A black panel opens under the bar over the page, with every link large and ruled.</p>
+<div class="demo"><div class="demo-stage flush">
+<header class="sys-header" style="position:static"><div class="sys-wrap sys-bar" style="height:var(--hdr-sm)"><a class="sys-brand" href="#"><img class="docs-mark" src="../icons/jonesco-system.svg" alt=""><span style="font-size:24px">Jonesco</span></a><button class="sys-menu-btn" type="button" aria-expanded="true">Close</button></div></header>
+<nav class="menu-drop" aria-label="Example"><a href="#">Work</a><a href="#">Process</a><a href="#">Point of view</a><a href="#">Endorsements</a><a href="#">Contact</a></nav>
+</div></div>
+
+<h3>Sidebar</h3>
+<p>For a site with many pages, such as these docs. The page’s own sidebar becomes the menu: it covers the page under the header, in two columns, with the current page marked.</p>
+<div class="demo"><div class="demo-stage flush">
+<header class="sys-header" style="position:static"><div class="sys-wrap sys-bar" style="height:var(--hdr-sm)"><a class="sys-brand" href="#"><img class="docs-mark" src="../icons/jonesco-system.svg" alt=""><span style="font-size:24px">Jonesco.design</span></a><button class="sys-menu-btn" type="button" aria-expanded="true">Close</button></div></header>
+<nav class="menu-side" aria-label="Example"><h4>Components</h4><a href="#">Header</a><a href="#" class="is-current">Menu</a><a href="#">Footer</a><a href="#">Tag</a><a href="#">Button</a><a href="#">Tile</a></nav>
+</div></div>
+
+<h2>Parts</h2>
+<table><tr><th>Part</th><th>Markup</th><th>Look</th></tr>
+<tr><td>Button</td><td><code>button.sys-menu-btn</code> with <code>aria-expanded</code> and <code>aria-controls</code></td><td>44px tall, caps label type, no border or fill, inherits the header’s color</td></tr>
+<tr><td>Menu</td><td>The site’s own <code>nav</code>, named by <code>aria-controls</code></td><td>Drop-down: black panel, 22px caps links ruled in <code>--line-dark</code>. Sidebar: paper panel, 16px links, two columns.</td></tr>
+</table>
+
+<h2>Script</h2>
+<p>The button owns two states. Open the menu, flip <code>aria-expanded</code>, and swap the word.</p>
+<div class="demo" data-nocode><pre><code>function set(open) {
+  header.classList.toggle('is-open', open);
+  btn.setAttribute('aria-expanded', open);
+  btn.textContent = open ? 'Close' : 'Menu';
+}
+btn.addEventListener('click', () =&gt; set(btn.getAttribute('aria-expanded') !== 'true'));
+nav.querySelectorAll('a').forEach(a =&gt; a.addEventListener('click', () =&gt; set(false)));
+addEventListener('keydown', e =&gt; { if (e.key === 'Escape') { set(false); btn.focus(); } });</code></pre></div>
+
+<h2>Stipulations</h2>
+<ul>
+<li><b>The button is always plain.</b> No outline, no fill, no icon: a bordered box would read as a different kind of control from the header’s links and the <a href="buttons-small.html">label buttons</a>. The word is the control.</li>
+<li><b>It replaces the links; it never sits beside them.</b> Show the button and hide the header links together, at the width where they stop fitting. Whoever owns the menu sets that breakpoint; the system doesn’t.</li>
+<li><b>“Menu” and “Close”, nothing else.</b> The word swaps while the menu is open, and the button stays in the same place so a second tap closes it.</li>
+<li><b>A menu closes four ways:</b> the button, any link inside it, Escape, and a wider window. After Escape, focus returns to the button.</li>
+<li><b>Pick the menu by link count.</b> About six links or fewer: drop-down panel. More than that, or grouped pages: sidebar. Don’t invent a third.</li>
+<li><b>The page behind a sidebar doesn’t scroll</b> while it’s open. A drop-down panel is short enough to leave the page alone.</li>
+<li>On black, hover and focus turn the label yellow, as with any link. Links in a drop-down panel also draw their rule yellow.</li>
+</ul>
+</main>
+<script src="../docs/docs.js"></script>
+</body>
+</html>

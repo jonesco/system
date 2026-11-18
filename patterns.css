@@ -30,6 +30,10 @@
 .sys-nav a { font-family: var(--font-label); font-weight: 700; font-size: var(--size-label); letter-spacing: var(--track-label);
   text-transform: uppercase; text-decoration: none; padding: 5px 0 3px; border-top: 3px solid transparent; border-bottom: 3px solid transparent; }
 .sys-nav a:hover { color: var(--highlight); border-bottom-color: var(--highlight); }
+/* Menu button: the header's one control when its links don't fit. Plain label type, no box; its padding is pulled back so the word lines up with the page margin. Whoever owns the menu shows and hides it. */
+.sys-menu-btn { height: 44px; margin-right: -8px; padding: 0 8px; border: 0; background: none; color: inherit; cursor: pointer;
+  font-family: var(--font-label); font-weight: 700; font-size: var(--size-label); letter-spacing: var(--track-label); text-transform: uppercase; }
+.sys-menu-btn:hover, .sys-menu-btn:focus-visible { color: var(--highlight); }
 .sys-header--grow { --hdr: 192px; }
 .sys-header--grow .sys-bar, .sys-header--grow .sys-brand img { transition: height var(--shrink); }
 .sys-header--grow .sys-brand img { height: 82px; }
