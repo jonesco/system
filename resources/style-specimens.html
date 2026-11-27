@@ -756,6 +756,29 @@ body{font-size:16px}
 .dro-r b{font-size:3.3cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dro-r i{width:2.4cqw;height:2.4cqw}
 .dro-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+/* b2-time */
+/* Cutout animation: the paper stage fills the plate behind the control strip */
+.cut{position:absolute;inset:0}
+.cut>svg{display:block;width:100%;height:100%}
+/* Slit-scan and Video feedback: a slider and buttons, or two sliders, share the strip */
+.ss-c,.vf-c{gap:8px;padding-left:10px;padding-right:10px}
+.ss-c .sys-slider,.vf-c .sys-slider{min-width:28px}
+.vf-r{display:grid;place-items:center;width:30px;padding:0}
+/* Motion blur and afterimages: three mode buttons stay on one line; the Mode label drops out on narrow cards */
+.mb-c{gap:8px;padding-left:10px;padding-right:10px}
+.mb-c .sys-controls__btn{white-space:nowrap;padding:0 8px}
+@container (max-width:330px){.mb-c .sys-controls__readout{display:none}.mb-c{justify-content:space-between}}
+/* b2-sim */
+/* Rack focus: three stacked depth planes, each 10% larger than the plate so a blurred edge never shows */
+.rkf{position:absolute;inset:0;overflow:hidden;background:#B7AD9E}
+.rkf>canvas{position:absolute;left:-5%;top:-5%;width:110%;height:110%;display:block;will-change:filter}
+/* Crank-slider linkage: the crank is a focusable slider you can drag */
+.csl{position:absolute;inset:0}
+.csl>svg{display:block;width:100%;height:100%}
+.csl-ck{cursor:grab;touch-action:none;outline:none}
+.csl-ck:active{cursor:grabbing}
+.csl-ring{opacity:0}
+.csl-ck:focus-visible .csl-ring{opacity:1}
 </style>
 
 <header class="sys-header"><div class="sys-wrap sys-bar">
@@ -806,7 +829,7 @@ body{font-size:16px}
 
 <footer class="sys-footer"><div class="sys-wrap">
   <nav class="links"><a href="../index.html">Jonesco.design</a><a href="#illustration">Illustration</a><a href="#motion">Motion</a></nav>
-  <p>Updated November 26, 2026. Motion follows your reduced-motion setting; the toggle overrides it for this page.</p>
+  <p>Updated November 27, 2026. Motion follows your reduced-motion setting; the toggle overrides it for this page.</p>
 </div></footer>
 
 
@@ -866,7 +889,7 @@ function glStageU(st,frag,w,h,names){if(!hasGL())return null;const c=document.cr
 const ptr=(st,e)=>{const b=st.getBoundingClientRect();return [(e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*300];};
 /* ================= Specimens ================= */
 // The newest batch. Specimens with this added date show a New tag and the New filter; set it to the next batch's date when adding more.
-const NEW_BATCH='2026-11-26',isNew=it=>it.added===NEW_BATCH;
+const NEW_BATCH='2026-11-27',isNew=it=>it.added===NEW_BATCH;
 const G=[
 {key:'illustration',title:'Illustration',intro:'Pictures and surfaces. A few drift gently when motion is on, but the look is the point.',secs:[
 {t:'Vector and graphic',items:[
@@ -1439,6 +1462,268 @@ const G=[
     else{col=[46,40,36];sh=(1+.05*n(px*.02,py*.3))*(yy<8?.75+yy*.03:1);}}
    d[o]=col[0]*sh;d[o+1]=col[1]*sh;d[o+2]=col[2]*sh;d[o+3]=255;}
   x.putImageData(im,0,0);}},
+{name:'Colored pencil',look:'Color built from many short, directional pencil strokes with tapered ends, laid in layers so several hues mix optically in the shaded areas. The paper shows between and inside the marks, because the pigment only catches the raised tooth, and coverage stays uneven: light and broken in the lights, dense and crossed in the shadows. Strokes follow the forms, with cross layers where the tone deepens.',
+ build:'Canvas: a per-pixel paper tooth map from noise; one coverage layer per pencil color, filled with seeded tapered strokes traced along a direction field (contour-following inside forms, fixed angles for grounds), accepted by a tone function and clipped to designed shapes with wobbly edges. A pixel pass turns coverage into deposit only where it beats the tooth height, then multiplies each color over the paper in layer order.',
+ added:'2026-11-27',
+ d:'Layered, directional strokes with tapered ends. Several hues build the shadows, and the paper tooth breaks up every mark.',
+ use:'Editorial spots, educational content, handmade brand illustration, children’s nonfiction',
+ how:'Seeded Canvas strokes per pencil color, clipped to shapes, then a tooth-threshold pixel pass multiplies the layers over paper; a procedural approximation of a hand',
+ tags:['Canvas'],
+ ctx:'The look lives in the individual stroke: thin, tapered at both ends, with grain-broken coverage, never a smooth fill with noise on top. Hues are layered rather than mixed, so a shadow can be yellow-green under blue-violet with red showing through. Unlike Crosshatch it is soft, colored and directional by form rather than a ruled line pattern; unlike Hand-drawn sketch it has no outlines or hachure boxes; unlike Stipple it builds tone with strokes, not dots.',
+ params:'stroke length 8-30 px at 400 px wide; stroke width 0.8-1.6 px; 4-7 color layers per object; tooth threshold 0.6-0.8 (higher shows more paper); cross-layer angle 40-70° from the contour direction; paper warm off-white',
+ still:'Static illustration: drawn once in init, no motion.',
+ limits:'A procedural approximation: strokes are placed by rules, so it lacks an artist’s pressure decisions and occasional confident accents. Fine at specimen size; a full-screen version needs more strokes and a slower one-time render (a few hundred ms). Blending is multiply only, so a light pencil over a dark one (burnishing, white highlights) is not modeled.',
+ init(st){const W=800,H=600,[c,x]=raw(st,W,H),r=rng(1311),n=perlin(1311),N=W*H;
+  // paper tooth: fine grain plus a softer felt; low = raised tooth that catches pigment first
+  const tooth=new Float32Array(N);
+  for(let py=0;py<H;py++)for(let px=0;px<W;px++)tooth[py*W+px]=.5+.55*n(px*.62,py*.7)+.22*n(px*.15+40,py*.13)+.14*(r()-.5);
+  const res=new Float32Array(N*3);
+  for(let i=0;i<N;i++){const px=i%W,py=i/W|0,v=1-.025*fbm(n,px*.01+7,py*.01,2);res[i*3]=244*v;res[i*3+1]=239*v;res[i*3+2]=226*v;}
+  const lc=document.createElement('canvas');lc.width=W;lc.height=H;const g=lc.getContext('2d',{willReadFrequently:true});g.setTransform(2,0,0,2,0,0);
+  const cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=cl((v-a)/(b-a),0,1);return v*v*(3-2*v);};
+  // the pear as a smooth union of two circles
+  const smin=(a,b,k)=>{const h=cl(.5+.5*(b-a)/k,0,1);return b+(a-b)*h-k*h*(1-h);};
+  const sdf=(px,py)=>smin(Math.hypot(px-200,py-190)-70,Math.hypot(px-191,py-117)-38,30);
+  const grad=(px,py)=>{const gx=sdf(px+1,py)-sdf(px-1,py),gy=sdf(px,py+1)-sdf(px,py-1),m=Math.hypot(gx,gy)||1;return [gx/m,gy/m];};
+  const LX=-.55,LY=-.62,LZ=.56;
+  const lam=(px,py)=>{const d=-sdf(px,py),a=1-cl(d/40,0,1),[gx,gy]=grad(px,py),nz=Math.sqrt(1-a*a);return Math.max(0,gx*a*LX+gy*a*LY+nz*LZ);};
+  const HX=Math.cos(-1),HY=Math.sin(-1);
+  // contour tangent near the edge, blending into a steady diagonal hatch inside the form
+  const ang=(px,py)=>{const [gx,gy]=grad(px,py);let tx=-gy,ty=gx;if(tx*HX+ty*HY<0){tx=-tx;ty=-ty;}const w=ss(-30,-4,sdf(px,py));return Math.atan2(ty*w+HY*(1-w),tx*w+HX*(1-w));};
+  // outline path, a little wobbly, for clipping
+  const pear=new Path2D();for(let i=0;i<=120;i++){const a=i/120*TAU;let lo=0,hi=200;for(let k=0;k<22;k++){const m=(lo+hi)/2;sdf(198+Math.cos(a)*m,170+Math.sin(a)*m)<0?lo=m:hi=m;}const rr=lo+n(Math.cos(a)*3,Math.sin(a)*3)*1.6;i?pear.lineTo(198+Math.cos(a)*rr,170+Math.sin(a)*rr):pear.moveTo(198+Math.cos(a)*rr,170+Math.sin(a)*rr);}pear.closePath();
+  const leaf=new Path2D();{const P=(u,v)=>{const a=-.42,ca=Math.cos(a),sa=Math.sin(a);return [196+ca*u-sa*v,72+sa*u+ca*v];};
+   leaf.moveTo(...P(0,0));leaf.bezierCurveTo(...P(24,-22),...P(62,-20),...P(86,0));leaf.bezierCurveTo(...P(60,22),...P(22,20),...P(0,0));leaf.closePath();}
+  const leafIn=(px,py)=>g.isPointInPath(leaf,px*2,py*2),LA=-.42;
+  // one tapered stroke traced along a direction field
+  const stroke=(px,py,dir,len,w,al)=>{const P=[[px,py]];let a0=dir(px,py)+(r()-.5)*.25;if(r()<.5)a0+=Math.PI;let ca=Math.cos(a0),sa=Math.sin(a0);const steps=Math.max(3,len/2.5|0);
+   for(let i=0;i<steps;i++){let a=dir(px,py),dx=Math.cos(a),dy=Math.sin(a);if(dx*ca+dy*sa<0){dx=-dx;dy=-dy;}ca=ca*.5+dx*.5;sa=sa*.5+dy*.5;const m=Math.hypot(ca,sa);ca/=m;sa/=m;px+=ca*2.5;py+=sa*2.5;P.push([px,py]);}
+   const Lp=[],Rp=[];for(let i=0;i<P.length;i++){const t=i/(P.length-1),ww=w*Math.pow(Math.sin(Math.PI*cl(t,.02,.98)),.7)*.5,j=Math.min(i+1,P.length-1),k=Math.max(i-1,0),dx=P[j][0]-P[k][0],dy=P[j][1]-P[k][1],m=Math.hypot(dx,dy)||1;Lp.push([P[i][0]-dy/m*ww,P[i][1]+dx/m*ww]);Rp.push([P[i][0]+dy/m*ww,P[i][1]-dx/m*ww]);}
+   g.fillStyle=`rgba(0,0,0,${al})`;g.beginPath();g.moveTo(...Lp[0]);for(const p of Lp)g.lineTo(...p);for(let i=Rp.length-1;i>=0;i--)g.lineTo(...Rp[i]);g.closePath();g.fill();};
+  const hatch=(cnt,bx,tone,dir,len,w,al)=>{for(let i=0;i<cnt;i++){const px=bx[0]+r()*bx[2],py=bx[1]+r()*bx[3],t=tone(px,py);if(t<=0||r()>t)continue;stroke(px,py,dir,len*(.6+r()*.7),w*(.75+r()*.5),al*(.55+r()*.45));}};
+  const PB=[120,72,160,200];
+  const layer=(col,k,draw,clip)=>{g.globalCompositeOperation='source-over';g.clearRect(0,0,400,300);draw();if(clip){g.globalCompositeOperation='destination-in';g.fillStyle='#000';g.fill(clip);}
+   const d=g.getImageData(0,0,W,H).data,cr=1-col[0]/255,cg=1-col[1]/255,cb=1-col[2]/255;
+   for(let i=0;i<N;i++){const cov=d[i*4+3]/255;if(!cov)continue;const dep=cl((cov-tooth[i]*.62)*2.3,0,1)*k;if(!dep)continue;res[i*3]*=1-dep*cr;res[i*3+1]*=1-dep*cg;res[i*3+2]*=1-dep*cb;}};
+  const pin=f=>(px,py)=>sdf(px,py)<3?f(px,py):0,dark=(px,py)=>1-lam(px,py);
+  // background spot: loose pale-blue diagonal hatching in an irregular patch
+  layer([150,184,206],.6,()=>hatch(11000,[60,30,310,230],(px,py)=>{if(sdf(px,py)<3||leafIn(px,py))return 0;const e=Math.hypot((px-222)/128,(py-140)/98)+fbm(n,px*.014,py*.014,3)*.55;return ss(1.02,.72,e)*.8;},()=>-1+(r()-.5)*.2,16,1.4,.9));
+  // ground line and cast shadow
+  layer([196,160,96],.75,()=>hatch(700,[50,245,320,45],(px,py)=>ss(30,8,Math.abs(py-266)+Math.abs(px-210)*.12)*.55,()=>-.04,30,1.3,.7));
+  layer([92,84,160],.9,()=>hatch(1800,[150,240,220,45],(px,py)=>{if(sdf(px,py)<1)return 0;const e=Math.hypot((px-268)/84,(py-263)/13);return ss(1.05,.3,e)*.95;},()=>-.12,22,1.3,.85));
+  layer([150,70,58],.7,()=>hatch(700,[170,248,140,30],(px,py)=>{if(sdf(px,py)<1)return 0;return ss(1,.2,Math.hypot((px-238)/50,(py-262)/7))*.8;},()=>-.12,16,1.2,.8));
+  // the pear: yellow base, yellow-green, red blush, green, blue-violet cross layers in the shadow
+  layer([232,198,62],.85,()=>{hatch(6400,PB,pin((px,py)=>.8-ss(.9,.99,lam(px,py))*.8),ang,15,1.4,.8);},pear);
+  layer([166,182,58],.9,()=>{hatch(6400,PB,pin((px,py)=>ss(.05,.55,dark(px,py))*.9),ang,14,1.3,.85);},pear);
+  layer([200,70,58],.85,()=>{hatch(4200,PB,pin((px,py)=>{const b=Math.exp(-(((px-240)/42)**2+((py-205)/38)**2))+.45*Math.exp(-(((px-215)/22)**2+((py-125)/20)**2));return cl(b*1.2,0,1)*.95*(1-ss(.88,.98,lam(px,py)));}),(px,py)=>ang(px,py)+.3,12,1.3,.85);},pear);
+  layer([96,140,66],.75,()=>{hatch(6400,PB,pin((px,py)=>ss(.42,.78,dark(px,py))*.95),(px,py)=>ang(px,py)+.95,11,1.2,.8);},pear);
+  layer([84,78,162],.8,()=>{hatch(6400,PB,pin((px,py)=>ss(.6,.9,dark(px,py))*(1-.55*ss(-12,-2,sdf(px,py))*ss(200,250,py))),(px,py)=>ang(px,py)-.85,10,1.2,.85);
+   // a broken colored contour on the shadow side
+   hatch(900,PB,(px,py)=>{const s=sdf(px,py);return Math.abs(s+1)<2.2&&px+py>330?.9:0;},ang,16,1.2,.9);},pear);
+  // stem
+  layer([104,68,38],.95,()=>{for(let i=0;i<26;i++){const o=(r()-.5)*3.2,t0=r()*.3;g.lineCap='round';g.lineWidth=1+r()*.6;g.strokeStyle=`rgba(0,0,0,${.5+r()*.4})`;g.beginPath();g.moveTo(192+o,84-t0*10);g.quadraticCurveTo(190+o,66,198+o*.6,50+t0*8);g.stroke();}});
+  // leaf: veined strokes from the midrib, warm on top, cool on the lower half
+  const LT=(px,py)=>{const u=(px-196)*Math.cos(LA)+(py-72)*Math.sin(LA),v=-(px-196)*Math.sin(LA)+(py-72)*Math.cos(LA);return [u,v];};
+  const vein=(px,py)=>{const [,v]=LT(px,py);return LA+(v<0?-.75:.75);};
+  layer([214,206,70],.85,()=>hatch(1800,[190,30,95,60],(px,py)=>leafIn(px,py)?.8:0,vein,11,1.3,.8),leaf);
+  layer([70,130,62],.9,()=>hatch(1800,[190,30,95,60],(px,py)=>{if(!leafIn(px,py))return 0;const [u,v]=LT(px,py);return .35+ss(-4,10,v)*.6;},vein,10,1.3,.85),leaf);
+  layer([62,72,140],.85,()=>hatch(1400,[190,30,95,60],(px,py)=>{if(!leafIn(px,py))return 0;const [,v]=LT(px,py);return ss(0,14,v)*.8;},(px,py)=>vein(px,py)+.9,9,1.2,.85),leaf);
+  layer([50,80,40],.9,()=>{g.lineCap='round';for(let i=0;i<5;i++){g.lineWidth=.8+r()*.5;g.strokeStyle=`rgba(0,0,0,${.6+r()*.3})`;g.beginPath();const P=(u,v)=>[196+Math.cos(LA)*u-Math.sin(LA)*v,72+Math.sin(LA)*u+Math.cos(LA)*v];g.moveTo(...P(4,(r()-.5)*1.5));g.quadraticCurveTo(...P(44,1.5+(r()-.5)*1.5),...P(82,(r()-.5)*1.2));g.stroke();}});
+  const im=x.createImageData(W,H),o=im.data;for(let i=0;i<N;i++){o[i*4]=res[i*3];o[i*4+1]=res[i*3+1];o[i*4+2]=res[i*3+2];o[i*4+3]=255;}x.putImageData(im,0,0);}},
+{name:'Charcoal and conté',look:'Powdery black marks on rough paper: broad, blended smudges for the big tones, with dragged strokes and sharp dark accents on top. The grain of the paper breaks every mark, blended areas fill it more, and the lights are lifted out of the dark with an eraser, leaving soft, irregular highlights and erased streaks.',
+ build:'Canvas: a per-pixel paper tooth map; a blended coverage layer written from analytic tone with low-frequency smudge noise; a dry coverage layer of seeded stick strokes, hatching and accents. Highlights are cut out of both layers with destination-out (kneaded-eraser blobs and eraser strokes). A pixel pass deposits dry charcoal only where it beats the tooth height, blends the smudge layer with little grain, and maps the result from paper tone to warm black.',
+ added:'2026-11-27',
+ d:'Powdery smudges and dragged strokes on rough paper, sharp dark accents, and highlights lifted out with an eraser.',
+ use:'Art and culture pages, dramatic editorial illustration, expressive monochrome studies, theater and film posters',
+ how:'Canvas coverage layers for smudge and dry stroke, erased with destination-out, then a paper-tooth pixel pass; a procedural approximation of a hand',
+ tags:['Canvas'],
+ ctx:'Charcoal is about value and dust: big soft masses, the paper grain showing through, a few hard accents, and lights that are taken away rather than left. Unlike Sumi-e brush it has no wet, tapering ink strokes or bleeding edges, and it covers large areas with tone; unlike Engraved linework there are no clean parallel lines or controlled swelling; unlike Stipple, tone is continuous and smeared, not built from dots.',
+ params:'paper tooth contrast 0.5-0.8; smudge noise scale 0.01-0.03 per px; dry stroke width 1.5-4 px with alpha 0.3-0.9; 1-3 dark accent strokes per edge; eraser blob radius 6-12% of the object, eraser strength 0.6-0.95; ink warm black, paper warm light gray',
+ still:'Static illustration: drawn once in init, no motion.',
+ limits:'A procedural approximation: mark placement is rule-based, so it lacks the gesture and corrections of a real drawing. Blending is a single smudge layer, so it can’t show fingerprints or the sheen of compressed charcoal. The pixel pass costs a few tens of milliseconds once; redrawing every frame would be too slow on phones.',
+ init(st){const W=800,H=600,[c,x]=raw(st,W,H),r=rng(2203),n=perlin(2203),N=W*H;
+  const cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(a,b,v)=>{v=cl((v-a)/(b-a),0,1);return v*v*(3-2*v);};
+  const tooth=new Float32Array(N);
+  for(let py=0;py<H;py++)for(let px=0;px<W;px++){const i=py*W+px;tooth[i]=.5+.45*n(px*.21,py*.23)+.3*n(px*.55+9,py*.6)+.2*n(px*.06,py*.06)+.12*(r()-.5);}
+  const mk=()=>{const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d',{willReadFrequently:true});return [o,g];};
+  const [bc,b]=mk(),[dc,d]=mk();
+  const CX=176,CY=140,R=76,HY=194,LX=-.62,LY=-.55,LZ=.56;
+  // blended (smudged) tone, analytic, at full resolution
+  const bi=b.createImageData(W,H),bd=bi.data;
+  for(let py=0;py<H;py++)for(let px=0;px<W;px++){const X=px/2,Y=py/2,sm=.85+.35*fbm(n,X*.02+3,Y*.02,3)+.08*n(X*.03,Y*.6);let t;
+   const hy=HY+X*.01;
+   if(Y<hy)t=.34+.22*(X/400)+.12*(1-Y/hy)-.14*ss(140,0,Math.hypot(X-90,Y-60))*0;else t=.1+.18*ss(hy+60,hy,Y);
+   // cast shadow
+   const e=Math.hypot((X-262)/108,(Y-218)/17);if(Y>hy-2)t=Math.max(t,.6*Math.pow(cl(1-e,0,1),1.1)+.55*Math.exp(-(((X-CX-6)/40)**2+((Y-216)/5)**2)));
+   const dx=(X-CX)/R,dy=(Y-CY)/R,d2=dx*dx+dy*dy;
+   if(d2<1){const nz=Math.sqrt(1-d2),l=Math.max(0,dx*LX+dy*LY+nz*LZ),rim=Math.pow(1-nz,2.5)*ss(-.2,.7,dx*.6+dy*.8),sw=n((X-CX)*.05+(Y-CY)*.09,(Y-CY)*.05-(X-CX)*.09);t=(.24+.66*ss(.1,.85,1-l)-.3*rim)*(1+.25*sw);}
+   bd[(py*W+px)*4+3]=cl(t*sm,0,1)*255;}
+  b.putImageData(bi,0,0);b.setTransform(2,0,0,2,0,0);d.setTransform(2,0,0,2,0,0);
+  d.lineCap='round';d.lineJoin='round';
+  const line=(pts,w,a)=>{d.lineWidth=w;d.strokeStyle=`rgba(0,0,0,${a})`;d.beginPath();d.moveTo(...pts[0]);for(let i=1;i<pts.length;i++)d.lineTo(...pts[i]);d.stroke();};
+  const inS=(X,Y,m)=>Math.hypot(X-CX,Y-CY)<R+(m||0);
+  // wall: broad diagonal drags with the side of the stick, heavier toward the top right and behind the shadow side
+  for(let i=0;i<700;i++){const X=r()*420-10,Y=r()*HY,side=r()<.85,w=side?4+r()*6:1.2+r()*1.6,L=24+r()*50,a=-.95+(r()-.5)*.35,p=.3+.4*(X/400)+.25*ss(R+30,R,Math.hypot(X-CX-30,Y-CY-10));if(r()>p)continue;
+   const pts=[];for(let k=0;k<6;k++){const u=k/5*L;const px=X+Math.cos(a)*u,py=Y+Math.sin(a)*u;if(py>HY+px*.01||inS(px,py,1))break;pts.push([px+n(px*.05,py*.05)*3,py]);}if(pts.length>1)line(pts,w,side?.1+r()*.18:.2+r()*.25);}
+  // scribbled dark zone behind the lit edge, for contrast
+  for(let i=0;i<70;i++){const a0=-3.4+r()*2.9,rr=R+6+r()*26;const pts=[];for(let k=0;k<5;k++){const a=a0+k*.07;pts.push([CX+Math.cos(a)*(rr+(r()-.5)*4),CY+Math.sin(a)*(rr+(r()-.5)*4)]);}if(pts[0][1]<HY-4)line(pts,4+r()*6,.06+r()*.12);}
+  // tabletop: horizontal drags, a broken table edge
+  for(let i=0;i<110;i++){const X=r()*420-20,Y=HY+6+Math.pow(r(),1.6)*100,L=30+r()*70;if(inS(X,Y,2)||inS(X+L,Y,2))continue;line([[X,Y],[X+L,Y+(r()-.5)*3]],3+r()*5,.06+r()*.12*(1-(Y-HY)/110));}
+  for(let X=4;X<400;){const L=20+r()*50;line([[X,HY+X*.01+(r()-.5)],[X+L,HY+(X+L)*.01+(r()-.5)]],1.8+r()*.8,.55+r()*.35);X+=L+r()*8;}
+  // form-following arcs on the shadow side of the sphere
+  for(let i=0;i<190;i++){const rr=R*(.3+r()*.68),a0=-.6+r()*2.6,span=.12+r()*.3,ox=8+r()*14,oy=6+r()*12,pts=[];for(let k=0;k<=8;k++){const a=a0+span*k/8;const px=CX+Math.cos(a)*rr+ox,py=CY+Math.sin(a)*rr+oy;if(!inS(px,py,-1))continue;pts.push([px,py]);}
+   if(pts.length<3)continue;const dx=(pts[1][0]-CX)/R,dy=(pts[1][1]-CY)/R,nz=Math.sqrt(Math.max(0,1-dx*dx-dy*dy)),l=Math.max(0,dx*LX+dy*LY+nz*LZ);if(l>.45)continue;line(pts,1.4+r()*2.4,.18+r()*.34);}
+  // cast shadow hatching
+  for(let i=0;i<170;i++){const X=160+r()*215,Y=206+r()*26;if(Math.hypot((X-262)/100,(Y-218)/15)>1||inS(X,Y,1))continue;line([[X,Y],[X+12+r()*22,Y-1+r()*2]],1.2+r()*1.4,.3+r()*.4);}
+  // sharp accents: shadow-side contour and the contact
+  for(let k=0;k<3;k++){const pts=[];for(let a=-.25+k*.15;a<1.55+k*.08;a+=.05)pts.push([CX+Math.cos(a)*(R-.8-k*.8),CY+Math.sin(a)*(R-.8-k*.8)]);line(pts,2.6-k*.5,.9);}
+  for(let k=0;k<5;k++)line([[CX-34+r()*10,215+r()*2],[CX+40+r()*10,216+r()*2]],1.6+r()*1.6,.85);
+  // charcoal dust
+  d.fillStyle='rgba(0,0,0,.7)';for(let i=0;i<700;i++){const X=r()*400,Y=r()*HY;if(r()>.1+.6*(X/400))continue;d.fillRect(X,Y,.5+r()*.6,.5+r()*.6);}
+  // lifts: kneaded eraser (destination-out) on both layers
+  const lift=g=>{g.globalCompositeOperation='destination-out';
+   let G=g.createRadialGradient(150,112,2,150,112,30);G.addColorStop(0,'rgba(0,0,0,.95)');G.addColorStop(.5,'rgba(0,0,0,.6)');G.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=G;g.beginPath();g.ellipse(150,112,32,26,-.6,0,TAU);g.fill();
+   // the pinched eraser itself: a small, hard-edged irregular blob
+   const rr=rng(77);g.fillStyle='rgba(0,0,0,.92)';g.beginPath();for(let i=0;i<=14;i++){const a=i/14*TAU,q=7+rr()*4;g.lineTo(146+Math.cos(a)*q*1.3,108+Math.sin(a)*q*.8);}g.closePath();g.fill();
+   g.lineCap='round';
+   // eraser strokes: across the highlight, reflected light along the shadow rim, two lifted streaks in the wall
+   [[[118,138],[132,104],[162,90]],[[128,148],[140,116],[172,100]]].forEach(p=>{g.lineWidth=3.5;g.strokeStyle='rgba(0,0,0,.55)';g.beginPath();g.moveTo(...p[0]);g.quadraticCurveTo(...p[1],...p[2]);g.stroke();});
+   g.lineWidth=4;g.strokeStyle='rgba(0,0,0,.5)';g.beginPath();g.arc(CX,CY,R-7,.35,1.5);g.stroke();
+      // lit front edge of the table, lifted with a hard eraser edge
+   g.lineWidth=2.5;g.strokeStyle='rgba(0,0,0,.6)';g.beginPath();g.moveTo(8,HY+5);g.lineTo(CX-R-6,HY+5+(CX-R)*.01);g.stroke();
+   g.globalCompositeOperation='source-over';};
+  lift(b);lift(d);
+  const ba=b.getImageData(0,0,W,H).data,da=d.getImageData(0,0,W,H).data,im=x.createImageData(W,H),o=im.data;
+  for(let i=0;i<N;i++){const t=tooth[i],dd=cl((da[i*4+3]/255-t*.6)*2.4,0,1),bb=ba[i*4+3]/255*(1-.7*cl(t-.15,0,1)),k=1-(1-dd*.95)*(1-bb),p=1-.04*t;
+   o[i*4]=232*p+(28-232*p)*k;o[i*4+1]=226*p+(26-226*p)*k;o[i*4+2]=214*p+(27-214*p)*k;o[i*4+3]=255;}
+  x.putImageData(im,0,0);}},
+{name:'Gouache',look:'Opaque, matte color laid in broad brush shapes with slightly irregular edges. Each shape shows directional brush texture, subtle pigment variation and dry-brush gaps where the bristles ran out, and later shapes fully cover the ones beneath, so overlaps read as clean, opaque layers. The painted area sits on paper with a ragged, brushed border.',
+ build:'Canvas: each shape is a Path2D with a noise-wobbled outline. Paint it on a reusable layer: a flat base fill, then low-alpha lighter and darker strokes along one brush direction, clip with destination-in, and cut dry-brush streaks into the edges with destination-out, then draw the layer opaque over the painting in back-to-front order. Mask the whole painting with a ragged rectangle and finish with a faint matte grain pass.',
+ added:'2026-11-27',
+ d:'Opaque matte color in broad, slightly irregular brush shapes. Dry-brush gaps, directional texture and clean opaque overlaps.',
+ use:'Editorial illustration, packaging, warm brand scenes, picture books, travel posters',
+ how:'Canvas Path2D shapes with wobbly outlines, each painted with directional strokes, clipped and dry-brushed with masks, layered opaque; a procedural approximation of a hand',
+ tags:['Canvas'],
+ ctx:'Gouache is opaque and flat-matte: a light color can sit on top of a dark one and hide it completely. Unlike Watercolor wash there is no transparency, no blooms or darker pooled edges, and the paper only shows at the ragged border and in dry-brush gaps. Unlike Flat vector the edges are never clean geometry, and each fill carries brush direction and slight color drift. Unlike Layered paper there are no drop shadows or depth: layers touch, they don’t float.',
+ params:'outline wobble 1-3% of shape size; 30-80 texture strokes per shape at 8-25% alpha, ±6-12% lightness; dry-brush streaks on 25-45% of edge points, 4-14 px long; palette of 6-10 muted, chalky colors; border inset 4-6% of width',
+ still:'Static illustration: drawn once in init, no motion.',
+ limits:'A procedural approximation: shapes are painted by rule, so it lacks the varied, deliberate strokes of a real painter. There is no wet-in-wet blending between neighboring colors, and the texture strokes can look mechanical if the stroke count is too high. One-time render cost grows with the number of shapes.',
+ init(st){const [c,x]=cv(st,400,300,2),r=rng(3307),n=perlin(3307);
+  const lc=document.createElement('canvas');lc.width=800;lc.height=600;const L=lc.getContext('2d');L.setTransform(2,0,0,2,0,0);
+  const ac=document.createElement('canvas');ac.width=800;ac.height=600;const A=ac.getContext('2d');A.setTransform(2,0,0,2,0,0);
+  const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),mix=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+  // wobbly closed outline from points, resampled every ~3 px
+  const path=(pts,amp,f)=>{const p=new Path2D(),Q=[];amp=amp==null?2:amp;f=f||.05;for(let i=0;i<pts.length;i++){const [a,b]=pts[i],[c2,d2]=pts[(i+1)%pts.length],k=Math.max(1,Math.hypot(c2-a,d2-b)/3|0);for(let j=0;j<k;j++){const X=a+(c2-a)*j/k,Y=b+(d2-b)*j/k;Q.push([X+n(X*f,Y*f+5)*amp*2,Y+n(X*f+9,Y*f)*amp*2]);}}
+   Q.forEach((q,i)=>i?p.lineTo(...q):p.moveTo(...q));p.closePath();p.Q=Q;return p;};
+  const ell=(cx,cy,rx,ry,rot,k)=>{const P=[];k=k||40;for(let i=0;i<k;i++){const a=i/k*TAU,X=Math.cos(a)*rx,Y=Math.sin(a)*ry;P.push([cx+X*Math.cos(rot)-Y*Math.sin(rot),cy+X*Math.sin(rot)+Y*Math.cos(rot)]);}return P;};
+  const ridge=(x0,x1,base,fn)=>{const P=[];for(let X=x0;X<=x1;X+=8)P.push([X,fn(X)]);P.push([x1,base],[x0,base]);return P;};
+  const paint=(p,col,ang,o)=>{o=o||{};const C=hex(col);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;p.Q.forEach(([a,b])=>{x0=Math.min(x0,a);y0=Math.min(y0,b);x1=Math.max(x1,a);y1=Math.max(y1,b);});
+   L.globalCompositeOperation='source-over';L.clearRect(0,0,400,300);L.fillStyle=col;L.fillRect(x0-4,y0-4,x1-x0+8,y1-y0+8);
+   // directional brush texture: lighter and darker drags
+   const area=(x1-x0)*(y1-y0),cnt=Math.min(260,30+area/60|0),ca=Math.cos(ang),sa=Math.sin(ang);L.lineCap='round';
+   for(let i=0;i<cnt;i++){const X=x0+r()*(x1-x0),Y=y0+r()*(y1-y0),len=10+r()*40,w=1+r()*4.5,lt=r()<.55;
+    L.strokeStyle=`rgba(${mix(C,lt?[255,250,240]:[20,16,30],.08+r()*.12).join(',')},${.25+r()*.4})`;L.lineWidth=w;L.beginPath();L.moveTo(X-ca*len/2,Y-sa*len/2);
+    L.quadraticCurveTo(X+sa*(r()-.5)*4,Y-ca*(r()-.5)*4,X+ca*len/2,Y+sa*len/2);L.stroke();}
+   // broad, low-frequency pigment drift
+   const G=L.createLinearGradient(x0,y0,x1,y1);G.addColorStop(0,`rgba(${mix(C,[255,255,255],.1).join(',')},.18)`);G.addColorStop(1,`rgba(${mix(C,[0,0,0],.12).join(',')},.18)`);L.fillStyle=G;L.fillRect(x0-4,y0-4,x1-x0+8,y1-y0+8);
+   L.globalCompositeOperation='destination-in';L.fillStyle='#000';L.fill(p);
+   // dry brush: bristle gaps dragged in from the edge along the brush direction
+   L.globalCompositeOperation='destination-out';const Q=p.Q,dp=o.dry==null?.35:o.dry;
+   for(let i=0;i<Q.length;i++){if(r()>dp)continue;const [X,Y]=Q[i];let s=L.isPointInPath(p,(X+ca*3)*2,(Y+sa*3)*2)?1:-1;const len=4+r()*10*(o.dlen||1);
+    for(let k=0;k<2+r()*3;k++){const off=(r()-.5)*4;L.lineWidth=.5+r()*1.1;L.strokeStyle=`rgba(0,0,0,${.7+r()*.3})`;L.beginPath();L.moveTo(X-sa*off-ca*s*2,Y+ca*off-sa*s*2);L.lineTo(X-sa*off+ca*s*len*(.4+r()*.6),Y+ca*off+sa*s*len*(.4+r()*.6));L.stroke();}}
+   if(o.scumble)for(let i=0;i<o.scumble;i++){const X=x0+r()*(x1-x0),Y=y0+r()*(y1-y0),len=8+r()*22;L.lineWidth=.4+r()*.8;L.strokeStyle=`rgba(0,0,0,${.4+r()*.5})`;L.beginPath();L.moveTo(X,Y);L.lineTo(X+ca*len,Y+sa*len);L.stroke();}
+   A.drawImage(lc,0,0,400,300);};
+  // sky: two overlapping bands
+  paint(path([[10,8],[390,8],[390,120],[10,120]],1.5),'#E9A17E',.02,{dry:.2});
+  paint(path(ridge(10,390,190,X=>96+Math.sin(X*.02)*6),2),'#F4D29C',-.03,{dry:.45,dlen:1.4});
+  paint(path(ell(266,88,30,30,0,36),1),'#DD5434',.6,{dry:.25});
+  // clouds painted over the sun: opaque, they hide it
+  paint(path([[214,98],[236,90],[262,94],[290,88],[318,94],[312,104],[268,106],[226,108]],1.6,.08),'#FBF1DC',0,{dry:.5,dlen:1.3});
+  paint(path([[40,56],[70,48],[104,52],[130,48],[150,56],[108,62],[58,64]],1.4,.08),'#FBF1DC',0,{dry:.5,dlen:1.3});
+  // far mountains, then rolling hills in front
+  paint(path(ridge(10,390,200,X=>X<150?150-(X<80?(X-10)*.7:(150-X)*.7)+Math.sin(X*.2)*2:X<250?130+Math.abs(X-205)*.55:150-Math.max(0,60-Math.abs(X-330))*.7),1.4),'#8C86B6',-.6,{dry:.3});
+  paint(path(ridge(10,390,230,X=>168-Math.sin((X-40)*.012)*18+Math.sin(X*.05)*2),1.8),'#5C907C',-.12,{dry:.35});
+  paint(path(ridge(10,390,250,X=>200-Math.sin((X+60)*.009)*24),1.8),'#B6B64A',.2,{dry:.35});
+  // field and path
+  paint(path(ridge(10,390,292,X=>226+Math.sin(X*.018+1)*8),2),'#DE8A3B',-.25,{dry:.3,scumble:14});
+  {const P=[],Q=[];for(let i=0;i<=12;i++){const t=i/12,cx=200+Math.sin(t*2.6)*16+t*20,y=224+t*70,w=3.5+t*t*25;P.push([cx-w,y]);Q.unshift([cx+w,y]);}paint(path(P.concat(Q),1,.06),'#F2DDB1',-1.3,{dry:.25});}
+  // trees: cypresses and round crowns, trunks first
+  [[300,206,22],[338,214,17]].forEach(([X,Y,R2])=>{paint(path([[X-2.5,Y],[X+2.5,Y],[X+3,Y+R2+10],[X-3,Y+R2+10]],.6),'#6B4430',1.57,{dry:.2});paint(path(ell(X,Y-R2*.2,R2,R2*1.05,0,30),1.6,.08),'#3E7A4B',-.8,{dry:.3});});
+  [[84,212,62],[104,222,48],[66,226,40]].forEach(([X,Y,Hh])=>paint(path([[X,Y-Hh],[X+7,Y-Hh*.6],[X+10,Y-Hh*.2],[X+8,Y],[X-8,Y],[X-10,Y-Hh*.2],[X-7,Y-Hh*.6]],1,.1),'#2D5A45',1.45,{dry:.3}));
+  // foreground leaves and flower dabs
+  [[6,296,64,232,'#234A3A'],[24,298,104,256,'#2F5E44'],[0,256,44,214,'#2F5E44'],[40,300,130,284,'#234A3A']].forEach(([a,b2,c2,d2,col])=>{const dx=c2-a,dy=d2-b2,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l,w=l*.24,P=[];
+   for(let i=0;i<=10;i++){const t=i/10,k=Math.sin(Math.PI*Math.pow(t,.8))*w;P.push([a+dx*t+nx*k,b2+dy*t+ny*k]);}for(let i=9;i>0;i--){const t=i/10,k=Math.sin(Math.PI*Math.pow(t,.8))*w;P.push([a+dx*t-nx*k,b2+dy*t-ny*k]);}
+   paint(path(P,.8,.08),col,Math.atan2(dy,dx),{dry:.25});});
+  [[300,258,9,'#EE7D8F'],[324,246,8,'#F6F0DE'],[346,262,10,'#EE7D8F'],[280,272,8,'#F6F0DE'],[366,244,7,'#E5543A'],[318,276,9,'#E5543A'],[356,282,8,'#F6F0DE']].forEach(([X,Y,R2,col])=>{paint(path([[X-1.2,Y],[X+1.2,Y],[X+1.4,Y+30],[X-1.4,Y+30]],.3),'#2F5A3E',1.57,{dry:.1});paint(path(ell(X,Y,R2,R2*.8,r(),18),1.2,.15),col,r()*3,{dry:.2});paint(path(ell(X+R2*.1,Y-R2*.1,R2*.32,R2*.28,0,12),.5,.2),'#F3C64A',0,{dry:.1});});
+  // ragged brushed border: mask the painting, dry-brush its edges
+  A.globalCompositeOperation='destination-in';A.fillStyle='#000';const fr=path([[18,16],[382,16],[382,284],[18,284]],2.4,.04);A.fill(fr);
+  A.globalCompositeOperation='destination-out';A.lineCap='round';fr.Q.forEach(([X,Y])=>{const v=X<24||X>376;if(r()>(v?.5:.22))return;A.lineWidth=.5+r()*1.1;A.strokeStyle=`rgba(0,0,0,${.6+r()*.4})`;A.beginPath();
+   if(v){const s=X<200?1:-1,len=4+r()*14;A.moveTo(X-s*2,Y);A.lineTo(X+s*len,Y+(r()-.5)*1.5);}else{const s=Y<150?1:-1,d=1+r()*3,len=6+r()*18;A.moveTo(X,Y+s*d);A.lineTo(X+len,Y+s*d+(r()-.5));}A.stroke();});
+  x.fillStyle='#F4EFE5';x.fillRect(0,0,400,300);x.drawImage(ac,0,0,400,300);
+  // matte paper grain over everything
+  const im=x.getImageData(0,0,800,600),o=im.data;for(let i=0;i<o.length;i+=4){const p=i>>2,px=p%800,py=p/800|0,g=1+.045*n(px*.5,py*.5)+.02*(r()-.5);o[i]*=g;o[i+1]*=g;o[i+2]*=g;}x.putImageData(im,0,0);}},
+{name:'Airbrush',look:'Soft, sprayed tone with smooth gradients and a fine speckle of pigment, cut by crisp stencil and tape edges. Feathered overspray drifts past the masks, highlights are controlled soft blooms with a sharp star glint, and reflective surfaces get smooth bands of sky and ground.',
+ build:'Canvas: each sprayed area is painted on a reusable layer as gradients plus seeded, Gaussian-scattered particles (fine dots, a few larger spits), clipped by a stencil Path2D with destination-in, then composited. Overspray is the same spray drawn unmasked at low alpha so it shows beyond the stencil. Masks are hard circles, rectangles and taped stripes; highlights are radial blooms plus a tapered four-point star.',
+ added:'2026-11-27',
+ d:'Soft sprayed gradients and fine pigment speckle, crisp stencil and tape edges, overspray drifting past the masks.',
+ use:'Retro commercial art, music artwork, soft product illustration, ’80s-style posters',
+ how:'Canvas gradients and seeded particle spray on layers clipped by stencil masks, with unmasked overspray; a procedural approximation of a hand',
+ tags:['Canvas'],
+ ctx:'Airbrush is defined by the pairing of hard masked edges with soft, speckled tone and a little spray where the mask didn’t reach. Unlike Grainy gradient the grain is sprayed particles that thin out at edges, and the shapes have stencil and tape edges. Unlike Y2K chrome it is matte and painterly, with no glossy liquid shapes or iridescence. Unlike Synthwave there are no neon lines, glow grids or scanlines: just paint on board.',
+ params:'speckle density 2,000-12,000 particles per layer; particle radius 0.2-0.9 px, with 1-3% larger spits; overspray alpha 0.05-0.2 reaching 2-8% of width past the mask; stencil gaps 1-3% of height; highlight bloom radius 20-35% of the object; 1-2 star glints',
+ still:'Static illustration: drawn once in init, no motion.',
+ limits:'A procedural approximation: spray is a statistical scatter, so it won’t show hand-guided streaks, flicks or uneven pressure. Gradients can band slightly on 8-bit displays; the speckle hides most of it. Particle counts are capped for a fast one-time render.',
+ init(st){const [c,x]=cv(st,400,300,2),r=rng(4409);
+  const lc=document.createElement('canvas');lc.width=800;lc.height=600;const L=lc.getContext('2d');L.setTransform(2,0,0,2,0,0);
+  const gs=()=>{let u=0,v=0;while(!u)u=r();v=r();return Math.sqrt(-2*Math.log(u))*Math.cos(TAU*v);};
+  // seeded particle deposition around a point
+  const dots=(g,cx,cy,sx,sy,col,al,cnt)=>{g.fillStyle=col;for(let i=0;i<cnt;i++){const X=cx+gs()*sx,Y=cy+gs()*sy,big=r()<.015;g.globalAlpha=al*(.25+r()*.75);g.beginPath();g.arc(X,Y,big?.8+r()*.7:.2+r()*.5,0,TAU);g.fill();}g.globalAlpha=1;};
+  const soft=(g,cx,cy,rx,ry,col,al)=>{const G=g.createRadialGradient(0,0,0,0,0,1);G.addColorStop(0,`rgba(${col},${al})`);G.addColorStop(.55,`rgba(${col},${al*.45})`);G.addColorStop(1,`rgba(${col},0)`);g.save();g.translate(cx,cy);g.scale(rx,ry);g.fillStyle=G;g.beginPath();g.arc(0,0,1,0,TAU);g.fill();g.restore();};
+  const layer=(draw,mask)=>{L.globalCompositeOperation='source-over';L.clearRect(0,0,400,300);draw(L);if(mask){L.globalCompositeOperation='destination-in';L.fillStyle='#000';L.fill(mask);}x.drawImage(lc,0,0,400,300);};
+  const RX=26,RY=20,RW=348,RH=262,HZ=192,frame=new Path2D();frame.rect(RX,RY,RW,RH);
+  // illustration board
+  x.fillStyle='#EEE8DC';x.fillRect(0,0,400,300);
+  // overspray beyond the tape: the sky spray drifted past the top-left edge
+  dots(x,RX+10,RY+18,26,22,'#2E2A5C',.5,1400);soft(x,RX+6,RY+8,40,30,'46,42,92',.16);dots(x,RX+RW-4,RY+30,10,26,'#2E2A5C',.4,300);
+  // sky, sprayed top to horizon
+  layer(g=>{const G=g.createLinearGradient(0,RY,0,HZ);G.addColorStop(0,'#2A2858');G.addColorStop(.45,'#6B3F7E');G.addColorStop(.8,'#D9708A');G.addColorStop(1,'#F6B07C');g.fillStyle=G;g.fillRect(RX,RY,RW,HZ-RY);
+   soft(g,90,60,90,60,'30,28,70',.35);soft(g,330,150,110,40,'250,170,120',.3);
+   for(let i=0;i<9;i++)dots(g,RX+r()*RW,RY+r()*(HZ-RY)*.6,40,30,'#24224E',.45,700);
+   // a sprayed star in the sky
+   soft(g,330,58,6,6,'255,250,235',.9);},frame);
+  // sun: feathered glow sprayed freehand (no mask), then the striped stencil
+  const SX=238,SY=148,SR=88;
+  layer(g=>{soft(g,SX,SY,SR*1.5,SR*1.35,'255,170,110',.42);dots(g,SX,SY-20,SR*.75,SR*.6,'#FFC08A',.5,2600);},frame);
+  const sun=new Path2D();sun.arc(SX,SY,SR,Math.PI,0);sun.lineTo(SX+SR,HZ);sun.lineTo(SX-SR,HZ);sun.closePath();
+  const stripes=new Path2D();let yy=SY-SR;[[140,2],[154,3],[166,3.6],[176,4.4],[185,5]].forEach(([y0,h])=>{stripes.rect(SX-SR-2,yy,SR*2+4,y0-yy);yy=y0+h;});stripes.rect(SX-SR-2,yy,SR*2+4,HZ-yy);
+  layer(g=>{const G=g.createLinearGradient(0,SY-SR,0,HZ);G.addColorStop(0,'#FFE98A');G.addColorStop(.38,'#FFB04E');G.addColorStop(.72,'#FF6A63');G.addColorStop(1,'#D8407C');g.fillStyle=G;g.fillRect(SX-SR,SY-SR,SR*2,HZ-SY+SR);
+   soft(g,SX-30,SY-50,60,40,'255,250,215',.55);dots(g,SX+40,SY+20,50,30,'#C9356F',.35,1600);
+   g.globalCompositeOperation='destination-in';g.fillStyle='#000';g.fill(stripes);},sun);
+  // ground below the taped horizon, with a soft sprayed reflection of the sun
+  const ground=new Path2D();ground.rect(RX,HZ,RW,RY+RH-HZ);
+  layer(g=>{const G=g.createLinearGradient(0,HZ,0,RY+RH);G.addColorStop(0,'#4A2660');G.addColorStop(1,'#140E2A');g.fillStyle=G;g.fillRect(RX,HZ,RW,RY+RH-HZ);
+   [[200,100,6,.55],[212,80,4.5,.42],[226,62,4,.32],[242,44,3.5,.24]].forEach(([y0,w,h,a])=>{soft(g,SX,y0,w,h,'255,130,120',a);dots(g,SX,y0,w*.4,h*.4,'#FF9A80',a,240);});
+   for(let i=0;i<5;i++)dots(g,RX+r()*RW,HZ+30+r()*50,50,20,'#0C0820',.4,600);},ground);
+  // sphere: soft cast shadow first (unmasked, feathered)
+  const CX=118,CY=196,R=54;
+  layer(g=>{soft(g,CX+12,CY+R-2,R*1.3,9,'8,4,18',.75);dots(g,CX+12,CY+R-2,R*.5,4,'#08040F',.4,800);},frame);
+  const ball=new Path2D();ball.arc(CX,CY,R,0,TAU);
+  layer(g=>{const G=g.createLinearGradient(0,CY-R,0,CY+8);G.addColorStop(0,'#F6F2FF');G.addColorStop(.5,'#B7C2EC');G.addColorStop(1,'#E9A7BC');g.fillStyle=G;g.fillRect(CX-R,CY-R,R*2,R*2);
+   // the reflected horizon: a crisp curved band, then dark ground in the lower half
+   g.beginPath();g.moveTo(CX-R,CY+2);for(let X=-R;X<=R;X+=2){const u=X/R;g.lineTo(CX+X,CY+6+10*u*u);}g.lineTo(CX+R,CY+R);g.lineTo(CX-R,CY+R);g.closePath();const D=g.createLinearGradient(0,CY,0,CY+R);D.addColorStop(0,'#2A1A44');D.addColorStop(.6,'#43275C');D.addColorStop(1,'#7A3F6E');g.fillStyle=D;g.fill();
+   g.strokeStyle='rgba(255,190,140,.9)';g.lineWidth=1.4;g.beginPath();for(let X=-R*.9;X<=R*.9;X+=2){const u=X/R;g.lineTo(CX+X,CY+4.5+10*u*u);}g.stroke();
+   // rim darkening, warm sun bounce on the right, cool spray on the left
+   const E=g.createRadialGradient(CX-8,CY-10,R*.55,CX,CY,R);E.addColorStop(0,'rgba(20,10,44,0)');E.addColorStop(1,'rgba(20,10,44,.6)');g.fillStyle=E;g.fillRect(CX-R,CY-R,R*2,R*2);
+   soft(g,CX+R*.78,CY-4,16,26,'255,140,100',.6);dots(g,CX+R*.7,CY,8,14,'#FF8C6A',.5,500);
+   soft(g,CX-R*.8,CY-R*.1,14,30,'80,90,170',.35);
+   dots(g,CX,CY+R*.5,R*.5,R*.2,'#1A0F2E',.35,900);dots(g,CX-10,CY-R*.4,R*.5,R*.3,'#FFFFFF',.35,700);
+   // controlled highlight bloom
+   soft(g,CX-R*.36,CY-R*.42,R*.32,R*.26,'255,255,255',.95);},ball);
+  // star glint: tapered cross over a small bloom
+  const glint=(X,Y,l,w)=>{soft(x,X,Y,l*.35,l*.35,'255,255,255',.8);x.fillStyle='#FFFFFF';[[0,l],[Math.PI/2,l*.7],[Math.PI,l],[-Math.PI/2,l*.7]].forEach(([a,len])=>{x.beginPath();x.moveTo(X+Math.cos(a)*len,Y+Math.sin(a)*len);x.lineTo(X+Math.cos(a+Math.PI/2)*w,Y+Math.sin(a+Math.PI/2)*w);x.lineTo(X+Math.cos(a-Math.PI/2)*w,Y+Math.sin(a-Math.PI/2)*w);x.closePath();x.fill();});};
+  glint(CX-R*.36,CY-R*.42,20,1.6);glint(330,58,9,1);
+  // fine pigment scatter over the whole board
+  dots(x,200,150,140,110,'#3A2A50',.12,1800);}},
 ]},
 {t:'Interface surfaces',items:[
 {name:'Glassmorphism',d:'Frosted translucent panels over color, with a thin bright edge.',use:'Overlays, media controls, OS-like surfaces',how:'CSS backdrop-filter blur on a semi-transparent panel',tags:['CSS'],
@@ -1620,6 +1905,60 @@ ${screw(50,44)}${screw(350,44)}${screw(50,232)}${screw(350,232)}
     const col=tone(v.col,mul);x.beginPath();x.moveTo(P[0][0],P[0][1]);for(let q=1;q<4;q++)x.lineTo(P[q][0],P[q][1]);x.closePath();x.fillStyle=col;x.fill();x.strokeStyle=col;x.stroke();
     if(side===0&&v.w!=='w'){x.strokeStyle='rgba(255,255,255,.18)';x.beginPath();x.moveTo(P[3][0],P[3][1]);x.lineTo(P[0][0],P[0][1]);x.lineTo(P[1][0],P[1][1]);x.stroke();}}};
   draw(0);let tt=0,acc=0;return (t,dt)=>{tt+=dt;acc+=dt;if(acc>1/15){acc=0;draw(tt);}};}},
+{name:'Cel shading',look:'Rounded 3D forms shaded like a painted animation cel: two or three flat tones per color with crisp boundaries where light turns to shadow, a small hard-edged highlight, and a dark ink outline around the silhouette and wherever one part overlaps another. Shadow tones shift in hue toward violet or blue instead of just getting darker, and surfaces stay smooth and curved, never faceted.',build:'WebGL fragment shader: ray-march a signed distance field, take the normal from the field gradient, compute Lambert diffuse against a light vector and snap it with two narrow smoothsteps into shadow, mid and light tones, plus a thresholded Blinn highlight. Outline: track each ray’s closest approach to the surface; rays that miss (or hit far behind a near miss) within the ink width become ink, and hit pixels whose normal turns away from the view darken into the line. Canvas fallback: march once into a normal buffer, then re-quantize per pixel into ImageData whenever the light moves',added:'2026-11-27',d:'Smooth 3D forms lit in two or three flat tones with hard edges between them, a crisp highlight and a dark outline around the silhouette. Move the light.',use:'Stylized product scenes, game-inspired visuals, illustrated 3D heroes, character and mascot renders',how:'WebGL ray-marched torus with N·L snapped to three tones, a hard highlight and a closest-approach outline; a Canvas normal buffer relit per pixel as the fallback',tags:['WebGL','Canvas','JS'],try:true,
+ ctx:'The steps are the point: the lighting is computed smoothly in 3D but snapped to a few tones, so a moving light makes the band edges slide across a curved surface. Unlike Low-poly, the surface is smooth and the tone boundaries follow the light, not triangle edges; there are no facets. Unlike Soft 3D forms and Claymorphism, there are no gradients, soft shadows or ambient occlusion: every tone is flat, edges are crisp and an ink outline holds the shape, like a cartoon cel or a toon-shaded game.',
+ params:'tone bands 2-4 (3 typical: light, mid, shadow); band thresholds near 0.1 and 0.6 of N·L; band edge softness 1-2 px; outline 1.5-3% of the object size; highlight threshold 0.95-0.98 of N·H; shadow hue shifted 20-40° toward violet or blue; flat background with one hard-edged ground shadow',
+ still:'With motion off the light holds at the upper left so all three tones and the highlight show; the slider still relights it.',
+ limits:'Ray marching costs per pixel, so keep the scene to a few SDF shapes and the canvas near 640 px wide. Closest-approach outlines vary a little in width and miss very shallow creases. The canvas fallback relights one fixed pose. Production toon pipelines on meshes use inverted-hull outlines and ramp textures instead.',
+ init(st,card){
+  const id='cel'+Math.random().toString(36).slice(2,7);let LA=2.3,last=-1e9,ph=0,render=null;
+  const deg=a=>((Math.round(a*180/Math.PI)%360)+360)%360;
+  // Fallback: march once into a normal buffer, then snap N·L into tones per pixel whenever the light moves
+  const fallback=()=>{const s=DPR(),W=Math.round(400*s),H=Math.round(300*s),[c,x]=raw(st,W,H);st.insertBefore(c,st.firstChild);
+   const N=W*H,NX=new Float32Array(N),NY=new Float32Array(N),NZ=new Float32Array(N),HIT=new Uint8Array(N),INK=new Float32Array(N),RIM=new Float32Array(N);
+   const ca=Math.cos(1.05),sa=Math.sin(1.05),cb=Math.cos(.35),sb=Math.sin(.35);
+   const map=(px,py,pz)=>{py-=.45;let y=ca*py+sa*pz,z=-sa*py+ca*pz;let X=cb*px+sb*y,Y=-sb*px+cb*y;const q=Math.hypot(X,z)-1;return Math.hypot(q,Y)-.42;};
+   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i,ux=(i+.5-W/2)/H,uy=(H/2-j-.5)/H;let dx=ux,dy=uy,dz=1.55;const dl=Math.hypot(dx,dy,dz);dx/=dl;dy/=dl;dz/=dl;
+    let t=0,md=1e3,tm=0,hit=0;for(let n=0;n<70;n++){const d=map(dx*t,dy*t,-6.2+dz*t);if(d<md){md=d;tm=t;}if(d<.0015){hit=1;break;}t+=d;if(t>9)break;}
+    const ink=1-Math.min(1,Math.max(0,(md-.024)/.01));
+    if(hit){const px=dx*t,py=dy*t,pz=-6.2+dz*t,e=.002,nx=map(px+e,py,pz)-map(px-e,py,pz),ny=map(px,py+e,pz)-map(px,py-e,pz),nz=map(px,py,pz+e)-map(px,py,pz-e),nl=Math.hypot(nx,ny,nz);
+     NX[k]=nx/nl;NY[k]=ny/nl;NZ[k]=nz/nl;HIT[k]=1;RIM[k]=-(NX[k]*dx+NY[k]*dy+NZ[k]*dz);INK[k]=(t-tm>.3)?ink:0;}else INK[k]=ink;}
+   const im=x.createImageData(W,H),u32=new Uint32Array(im.data.buffer);
+   const P=(r,g,b)=>(255<<24)|(b<<16)|(g<<8)|r,BG=P(214,231,226),GS=P(170,196,194),SH=P(138,56,84),MI=P(240,120,64),LI=P(255,200,116),SP=P(255,246,220),INKC=[26,20,30];
+   const blend=(a,b,f)=>{if(f<=0)return a;if(f>=1)return b;const ar=a&255,ag=a>>8&255,ab=a>>16&255,br=b&255,bg=b>>8&255,bb=b>>16&255;return P(ar+(br-ar)*f|0,ag+(bg-ag)*f|0,ab+(bb-ab)*f|0);};
+   const INKP=P(...INKC),sm=(a,b,v)=>{const q=Math.min(1,Math.max(0,(v-a)/(b-a)));return q*q*(3-2*q);};
+   return ()=>{let lx=Math.cos(LA),ly=Math.sin(LA),lz=-.85;const ll=Math.hypot(lx,ly,lz);lx/=ll;ly/=ll;lz/=ll;
+    const sx=-lx*.1,hx0=lx,hy0=ly,hz0=lz-1,hl=Math.hypot(hx0,hy0,hz0),hx=hx0/hl,hy=hy0/hl,hz=hz0/hl;
+    for(let j=0;j<H;j++){const uy=(H/2-j-.5)/H;for(let i=0;i<W;i++){const k=j*W+i;let col;
+     if(HIT[k]){const d=NX[k]*lx+NY[k]*ly+NZ[k]*lz;col=blend(SH,MI,sm(.09,.105,d));col=blend(col,LI,sm(.6,.615,d));col=blend(col,SP,sm(.975,.979,NX[k]*hx+NY[k]*hy+NZ[k]*hz));col=blend(col,INKP,1-sm(.15,.2,RIM[k]));}
+     else{const ux=(i+.5-W/2)/H,ex=(ux-sx)/.33,ey=(uy+.27)/.045;col=blend(BG,GS,1-sm(.96,1.04,ex*ex+ey*ey));}
+     u32[k]=blend(col,INKP,INK[k]);}}
+    x.putImageData(im,0,0);};};
+  st.insertAdjacentHTML('beforeend',`<div class="pc sys-controls"><label for="${id}">Light</label><input type="range" class="sys-slider" id="${id}" min="0" max="360" step="1" value="${deg(LA)}"><output for="${id}">${deg(LA)}°</output></div>`);
+  const inp=st.querySelector('input'),out=st.querySelector('output');
+  const show=()=>{const d=deg(LA);out.textContent=d+'°';inp.value=d;};
+  const gl=glStageU(st,`mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float map(vec3 p){p.y-=.45;p.yz=rot(1.05)*p.yz;p.xy=rot(.35)*p.xy;vec2 q=vec2(length(p.xz)-1.,p.y);return length(q)-.42;}
+vec3 nor(vec3 p){vec2 e=vec2(.002,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
+float sm(float a,float b,float v){return smoothstep(a,b,v);}
+void main(){vec2 u=(gl_FragCoord.xy-.5*R)/R.y;vec3 ro=vec3(0.,0.,-6.2),rd=normalize(vec3(u,1.55));
+vec3 L=normalize(vec3(cos(LA),sin(LA),-.85));
+vec3 bg=vec3(214.,231.,226.)/255.,gs=vec3(170.,196.,194.)/255.,sh=vec3(138.,56.,84.)/255.,mi=vec3(240.,120.,64.)/255.,li=vec3(255.,200.,116.)/255.,sp=vec3(255.,246.,220.)/255.,ink=vec3(26.,20.,30.)/255.;
+float t=0.,md=1e3,tm=0.,hit=0.;
+for(int i=0;i<90;i++){float d=map(ro+rd*t);if(d<md){md=d;tm=t;}if(d<.0015){hit=1.;break;}t+=d;if(t>9.)break;}
+float ik=1.-sm(.024,.034,md);vec3 col;
+if(hit>.5){vec3 n=nor(ro+rd*t);float d=dot(n,L);col=mix(sh,mi,sm(.09,.105,d));col=mix(col,li,sm(.6,.615,d));
+ col=mix(col,sp,sm(.975,.979,dot(n,normalize(L-rd))));col=mix(ink,col,sm(.15,.2,dot(n,-rd)));if(t-tm<.3)ik=0.;}
+else{vec2 e=vec2((u.x+L.x*.1)/.33,(u.y+.27)/.045);col=mix(bg,gs,1.-sm(.96,1.04,dot(e,e)));}
+gl_FragColor=vec4(mix(col,ink,ik),1.);}`,800,600,['LA']);
+  if(gl){const cnv=st.querySelector('canvas');st.insertBefore(cnv,st.firstChild);render=()=>gl(0,[LA]);
+   cnv.addEventListener('webglcontextlost',e=>{e.preventDefault();cnv.remove();render=fallback();render();},{once:true});}
+  else render=fallback();
+  const phase=()=>{const d=(LA*180/Math.PI+360)%360,v=Math.max(-1,Math.min(1,(d-110)/95));ph=Math.asin(v);};   // resume the swing from wherever the light is
+  inp.addEventListener('input',()=>{last=performance.now();LA=+inp.value*Math.PI/180;out.textContent=inp.value+'°';phase();render();});phase();
+  render();
+  // Left alone, the light swings slowly over the top, from lower right to lower left, so the band edges sweep across the ring
+  return (t,dt)=>{if(performance.now()-last<4000)return;ph+=dt*.45;LA=(110+95*Math.sin(ph))*Math.PI/180;show();render();};}},
 ]},
 {t:'Generative',items:[
 {name:'Flow field',d:'Particles tracing a noise field, leaving soft trails.',use:'Data art, hero art, ambient backgrounds',how:'Canvas, Perlin noise angles, accumulated strokes',tags:['Canvas'],
@@ -2154,6 +2493,133 @@ ${scene}${band(0)}${band(1)}<rect width="400" height="300" fill="url(#vw-sl)"/>`
    <text x="200" y="214" text-anchor="middle" ${cg} font-weight="800" font-size="38" letter-spacing="1.5" fill="${R}">AUTOMATON</text>
    <path d="M94 232H306L294 243L306 254H94L106 243Z" fill="${R}"/><path d="M110 235.5H290M110 250.5H290" stroke="${PAP}" stroke-width=".6"/>
    <text x="200" y="246.8" text-anchor="middle" ${ff} font-size="10" letter-spacing="2.6" fill="${PAP}">ADMIT ONE · SIXPENCE</text>`);}},
+{name:'Traditional tattoo flash',look:'Bold, simple motifs that read from across a room: a thick, even black outline around every shape, flat fills in a short palette of red, yellow, green and black, and unpainted cream left as the highlights. Shading is solid black packed into one side of each form, breaking into stippled dots as it fades. Lettering sits on a curling banner, and nothing is finer than a needle could hold.',build:'SVG: each shape a closed path filled flat, with a thick round-joined black stroke on top; shading clipped to the shape as a solid black band (the shape minus an offset copy of itself) plus seeded dots that shrink and thin out away from it; highlights as cream strokes and dots; a banner from a curved band with folded ends and lettering on a textPath. A procedural approximation of a hand-drawn flash sheet',added:'2026-11-27',d:'Heavy black outlines, bold silhouettes and a few flat inks: red, yellow, green and black on cream. Black shading fades out in stipple, and highlights are left open.',use:'Merch and apparel, badges and patches, heritage branding, tattoo-inspired illustration, posters',how:'SVG paths under 6 px black outlines, clipped black shading bands, seeded stipple dots and banner lettering on a textPath; a procedural approximation of hand drawing',tags:['SVG','JS'],
+ ctx:'Traditional (old-school) flash is defined by its limits: a handful of saturated inks, a thick unbroken outline about 3-4% of the motif’s width, black doing all the shading, and open skin standing in for white. Motifs are iconic and simplified (swallows, roses, hearts, daggers, banners) and drawn to survive at small size. Unlike Pop art comic, there are no Ben-Day dots, speech balloons or primary blue, and shading fades through stipple. Unlike Die-cut sticker, there is no white border, cut line or gloss: the design sits straight on the skin or paper.',
+ params:'outline 3-4% of motif width (5-7 px at 400 px); 4-5 inks plus open skin; black shading band 8-15% of a shape’s width; stipple dot radius 0.6-2.2 px fading over 15-25 px; no detail thinner than the outline; a few yellow sparkles or dots as filler',
+ still:'Static illustration, no motion.',
+ limits:'A procedural approximation: curves drafted in code lack the slight wobble and line swell of a hand-drawn sheet. Random stipple looks mechanical when enlarged, so keep it at the shading edge. The banner lettering depends on the bold serif fonts available.',
+ init(st){const r=rng(17),K='#16120F',RD='#C2302A',YE='#E5B12A',GR='#3D7A4B',CR='#F1E4C4';
+  const heart='M200 150C186 118 138 110 122 142C106 176 140 214 200 266C260 214 294 176 278 142C262 110 214 118 200 150Z';
+  const leaf=(tx,ty,rot,flip)=>`<g transform="translate(${tx} ${ty}) rotate(${rot}) scale(1 ${flip})"><path d="M0 0C14 -22 44 -30 66 -20C50 0 24 10 0 0Z" fill="${GR}"/><path d="M0 0C24 6 48 -2 66 -20C46 -8 24 -4 0 0Z" fill="${K}"/><path d="M0 0C14 -22 44 -30 66 -20C50 0 24 10 0 0Z" fill="none" stroke="${K}" stroke-width="4.5" stroke-linejoin="round"/></g>`;
+  const spark=(x0,y0,s)=>`<path d="M${x0} ${y0-s}Q${x0+s*.18} ${y0-s*.18} ${x0+s} ${y0}Q${x0+s*.18} ${y0+s*.18} ${x0} ${y0+s}Q${x0-s*.18} ${y0+s*.18} ${x0-s} ${y0}Q${x0-s*.18} ${y0-s*.18} ${x0} ${y0-s}Z" fill="${YE}" stroke="${K}" stroke-width="2.6" stroke-linejoin="round"/>`;
+  st.innerHTML=svg(`<defs><clipPath id="tf-h"><path d="${heart}"/></clipPath><path id="tf-t" d="M98 228Q200 250 302 228"/></defs>
+<rect width="400" height="300" fill="#EADCBB"/>
+${leaf(132,180,-160,-1)}${leaf(268,180,-20,1)}
+<g clip-path="url(#tf-h)"><rect width="400" height="300" fill="${K}"/><path d="${heart}" fill="${RD}" transform="translate(-15 -16) translate(200 190) scale(.95) translate(-200 -190)" class="tf-in"/><g fill="${K}" class="tf-dots"></g></g>
+<path d="${heart}" fill="none" stroke="${K}" stroke-width="6" stroke-linejoin="round"/>
+<path d="M150 150C152 138 164 132 176 136" fill="none" stroke="${CR}" stroke-width="6" stroke-linecap="round"/><circle cx="141" cy="166" r="3.6" fill="${CR}"/>
+<g stroke="${K}" stroke-width="5" stroke-linejoin="round">
+ <path d="M90 214L50 216L66 234L50 254L98 250Z" fill="${CR}"/><path d="M90 214L98 250L84 240Z" fill="${K}"/>
+ <path d="M310 214L350 216L334 234L350 254L302 250Z" fill="${CR}"/><path d="M310 214L302 250L316 240Z" fill="${K}"/>
+ <path d="M88 204Q200 226 312 204L312 238Q200 262 88 238Z" fill="${CR}"/></g>
+<path d="M100 236Q200 256 300 236" fill="none" stroke="${YE}" stroke-width="4" stroke-linecap="round" opacity=".9"/>
+<text font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="22" letter-spacing="2.5" fill="${K}" text-anchor="middle"><textPath href="#tf-t" startOffset="50%">HOMEWARD</textPath></text>
+<g stroke="${K}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <path d="M186 96C204 66 248 36 318 22C310 34 302 38 292 42C298 48 290 54 280 54C284 62 274 66 264 64C266 74 254 78 244 74C244 86 232 90 220 86C216 98 206 104 196 104Z" fill="${K}"/>
+ <path d="M232 110C262 112 298 120 330 142C300 132 270 126 236 122ZM230 118C256 128 282 144 302 168C276 150 254 138 226 126Z" fill="${K}"/>
+ <path d="M124 96C130 82 150 78 170 84C196 90 220 100 240 112L238 120C210 128 168 128 140 114Z" fill="${K}"/>
+ <path d="M134 112C160 126 206 128 238 120C214 136 166 140 138 122Z" fill="${CR}"/>
+ <path d="M122 98C120 108 126 116 136 118C134 108 130 102 122 98Z" fill="${RD}"/>
+ <path d="M126 92L104 100L126 104Z" fill="${K}"/>
+ <path d="M190 104C168 78 128 46 82 26C92 38 100 42 110 46C104 52 112 58 122 58C118 66 128 70 138 68C138 78 150 82 160 80C162 92 174 96 184 104Z" fill="${K}"/></g>
+<g fill="none" stroke="${CR}" stroke-width="3" stroke-linecap="round"><path d="M180 92C200 70 240 48 290 34"/><path d="M226 80C238 74 252 66 266 62"/><path d="M176 96C156 76 130 58 100 42"/><path d="M148 72C156 76 164 80 170 86"/><path d="M164 92C180 96 200 100 220 106"/></g>
+<circle cx="138" cy="96" r="4.2" fill="${CR}" stroke="${K}" stroke-width="2"/><circle cx="138.6" cy="96" r="1.8" fill="${K}"/>
+${spark(70,150,11)}${spark(336,96,9)}${spark(330,178,7)}${spark(60,92,7)}
+<g fill="${K}"><circle cx="86" cy="176" r="2.6"/><circle cx="318" cy="68" r="2.6"/><circle cx="350" cy="140" r="2.2"/><circle cx="46" cy="124" r="2.2"/></g>`);
+  // stipple: from the inner edge of the black band, dots shrink and thin out as they move into the red
+  const inn=st.querySelector('.tf-in'),L=inn.getTotalLength();let dots='';
+  const T=(x,y)=>[200+(x-200)*.95-15,190+(y-190)*.95-16];
+  for(let i=0;i<220;i++){const a=inn.getPointAtLength(L*i/220),[x0,y0]=T(a.x,a.y),side=(x0-200)*.62+(y0-176)*.78;if(side<8)continue;
+   const dx=200-x0,dy=172-y0,dl=Math.hypot(dx,dy),w=Math.min(1,(side-8)/30);
+   for(let k=0;k<5;k++){const d=Math.pow(r(),1.4)*22*w+1,f=1-d/(22*w+1);if(r()>f*1.1)continue;const j=(r()-.5)*4;
+    dots+=`<circle cx="${(x0+dx/dl*d-dy/dl*j).toFixed(1)}" cy="${(y0+dy/dl*d+dx/dl*j).toFixed(1)}" r="${(.5+f*1.7).toFixed(2)}"/>`;}}
+  st.querySelector('.tf-dots').innerHTML=dots;}},
+{name:'Ukiyo-e woodblock',look:'A Japanese woodblock print: thin, even black key lines enclose flat areas of a few muted inks (Prussian blue, indigo, pale green, ochre, soft red) on warm paper. Forms are stylized into patterns: curling wave crests with clawed foam, overlapping scale-like wave arcs, long rounded mist bands crossing the land, and a bokashi sky that fades down from a deep band at the top. A faint wood grain shows through every color.',build:'SVG in layers like separate color blocks: flat-filled shapes with no stroke, then the key block as its own group of thin dark strokes on top, offset by a fraction of a pixel; a linear gradient band for the bokashi sky; a pattern of nested arcs (seigaiha) clipped to the sea; wave crests generated as repeated curl paths; an feTurbulence grain stretched along one axis and multiplied over everything at low opacity. A procedural approximation of carved and printed blocks',added:'2026-11-27',d:'Flat blocks of muted color, each held by a thin key line. Patterned waves, mist bands and a sky that fades down from deep blue, with a whisper of wood grain.',use:'Landscape illustration, cultural editorial, packaging, posters, travel and food brands',how:'SVG color blocks under a separate key-line group, a seigaiha pattern, generated wave curls, a gradient sky band and stretched noise grain; a procedural approximation',tags:['SVG','JS'],
+ ctx:'Multicolor and calm. Unlike Woodcut, which is black plus one spot color carved with rough gouges, here many flat inks meet cleanly inside fine, even key lines, and texture is only a light grain. Unlike Sumi-e brush, there are no wet strokes, washes or empty paper doing the work; every area is a defined shape filled with flat color or pattern. Compositions are flattened and layered, with a high horizon, mist bands that cut across the scene, and stylized patterns (seigaiha, curled foam, cloud bars) in place of any modeling.',
+ params:'5-7 inks; key line 1.2-2 px, even weight; bokashi band 25-40% of the height; seigaiha radius 8-14 px; wave curls 4-8 per row; grain opacity 8-15%; key-block offset 0-1 px',
+ still:'Static illustration, no motion.',
+ limits:'A procedural approximation: shapes drafted in code miss the carver’s irregularity and the real misregistration of hand printing. The grain is a flat overlay, not ink soaking into fibers. Keep compositions original; the style lives in flat blocks and patterns, not in any one famous wave.',
+ init(st){const K='#2A2420',PB='#27466A',IN='#3B5F7E',PA='#EADBB8',OC='#C79A52',GR='#5F7E55',RD='#B9533D',MI='#F0DCC0';
+  // a row of rolling wave crests, each ending in a small curl and clawed foam
+  const row=(y0,amp,n,ph,fill,light)=>{const w=440/n;let d=`M-20 300L-20 ${y0}`,foam='',key=`M-20 ${y0}`;
+   for(let i=0;i<n;i++){const x0=-20+i*w+ph,cx=x0+w*.62,top=y0-amp;
+    const seg=`C${(x0+w*.25).toFixed(1)} ${y0-amp*.2} ${(cx-w*.2).toFixed(1)} ${top} ${cx.toFixed(1)} ${top}C${(cx+w*.16).toFixed(1)} ${top} ${(cx+w*.2).toFixed(1)} ${top+amp*.42} ${(cx+w*.06).toFixed(1)} ${top+amp*.5}C${(cx-w*.02).toFixed(1)} ${top+amp*.55} ${(cx-w*.06).toFixed(1)} ${top+amp*.36} ${(cx+w*.02).toFixed(1)} ${top+amp*.3}C${(cx+w*.1).toFixed(1)} ${top+amp*.5} ${(x0+w*.9).toFixed(1)} ${y0} ${(x0+w).toFixed(1)} ${y0}`;
+    d+=seg;key+=seg;
+    for(let f=0;f<3;f++){const fx=cx-w*.04-f*w*.13,fy=top+amp*.02+f*amp*.2;foam+=`M${fx.toFixed(1)} ${fy.toFixed(1)}c-4 3 -10 3 -13 0c3 4 2 8 -3 11c6 0 10 -3 11 -7Z`;}}
+   const lines=[1,2].map(k=>`<path d="${key}" transform="translate(${(-k*3).toFixed(1)} ${k*8})" fill="none" stroke="${light}" stroke-width="1.4"/>`).join('');
+   return `<path d="${d}L460 ${y0}L460 300Z" fill="${fill}"/>${lines}<path d="${key}" transform="translate(-1 3.2)" fill="none" stroke="${PA}" stroke-width="3.4"/><path d="${foam}" fill="${PA}"/><path d="${key}" fill="none" stroke="${K}" stroke-width="1.6"/><path d="${foam}" fill="none" stroke="${K}" stroke-width=".9"/>`;};
+  const kasumi=(x,y,w,h)=>`<path d="M${x+h/2} ${y}H${x+w-h/2}A${h/2} ${h/2} 0 0 1 ${x+w-h/2} ${y+h}H${x+w*.62}V${y+h*1.5}H${x+w*.3+h/2}A${h/2} ${h/2} 0 0 1 ${x+w*.3+h/2} ${y+h*.5}H${x+h/2}A${h/2} ${h/2} 0 0 1 ${x+h/2} ${y}Z" fill="${MI}" stroke="${K}" stroke-width="1.3"/>`;
+  const pine=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-2 -14 6 -24 2 -40C0 -50 6 -58 12 -62" fill="none" stroke="#4B3222" stroke-width="4" stroke-linecap="round"/><g fill="${GR}" stroke="${K}" stroke-width="1.2"><path d="M-22 -36Q-8 -48 8 -40Q-6 -32 -22 -36Z"/><path d="M-4 -56Q14 -70 32 -58Q14 -50 -4 -56Z"/><path d="M6 -42Q22 -50 34 -42Q20 -36 6 -42Z"/><path d="M2 -70Q12 -80 24 -72Q12 -66 2 -70Z"/></g></g>`;
+  const birds=[[86,58,1],[104,50,.8],[120,62,.9],[70,48,.7]].map(([x,y,s])=>`<path d="M${x-7*s} ${y-2*s}Q${x-3*s} ${y-4*s} ${x} ${y}Q${x+3*s} ${y-4*s} ${x+7*s} ${y-2*s}" fill="none" stroke="${K}" stroke-width="1.5" stroke-linecap="round"/>`).join('');
+  st.innerHTML=svg(`<defs><linearGradient id="uk-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PB}"/><stop offset=".16" stop-color="${PB}"/><stop offset=".42" stop-color="#9DB3B9" stop-opacity=".55"/><stop offset=".62" stop-color="${PA}" stop-opacity="0"/></linearGradient>
+<pattern id="uk-sg" width="16" height="8" patternUnits="userSpaceOnUse"><rect width="16" height="8" fill="${IN}"/><g fill="none" stroke="#7E9DAE" stroke-width="1"><path d="M0 8A8 8 0 0 1 16 8M3 8A5 5 0 0 1 13 8M6 8A2 2 0 0 1 10 8"/><path d="M-8 4A8 8 0 0 1 8 4M-5 4A5 5 0 0 1 5 4M-2 4A2 2 0 0 1 2 4M8 4A8 8 0 0 1 24 4M11 4A5 5 0 0 1 21 4M14 4A2 2 0 0 1 18 4"/></g></pattern>
+<filter id="uk-gr" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".012 .42" numOctaves="2" seed="9"/><feColorMatrix type="matrix" values="0 0 0 0 .2  0 0 0 0 .15  0 0 0 0 .1  0 0 0 -1.6 1.1"/></filter>
+<filter id="uk-fb" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="3"/><feColorMatrix type="matrix" values="0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .3  0 0 0 -2 1.25"/></filter></defs>
+<rect width="400" height="300" fill="${PA}"/><rect width="400" height="170" fill="url(#uk-sky)"/>
+<circle cx="318" cy="96" r="20" fill="${RD}"/>
+<path d="M0 152L34 140L58 146L96 124L128 140L150 134L182 150L230 142L268 148L400 152V170H0Z" fill="#8FA3A0" stroke="${K}" stroke-width="1.3"/>
+<path d="M96 124L108 134L104 142M182 150L176 144" fill="none" stroke="${K}" stroke-width="1"/>
+${kasumi(-30,110,210,14)}${kasumi(236,128,190,12)}
+<rect y="160" width="400" height="80" fill="url(#uk-sg)"/><path d="M0 160H400" stroke="${K}" stroke-width="1.3"/>
+<g transform="translate(86 176)"><path d="M-26 6H24L16 14H-18Z" fill="#6B4A31" stroke="${K}" stroke-width="1.3"/><path d="M-2 6V-36" stroke="${K}" stroke-width="1.6"/><path d="M-16 -32H14V0H-16Z" fill="#E3CFA2" stroke="${K}" stroke-width="1.3"/><path d="M-16 -22H14M-16 -12H14M-6 -32V0M4 -32V0" stroke="#A7895B" stroke-width="1"/></g>
+<path d="M276 230C280 204 296 188 314 180C330 168 352 170 366 180C384 186 396 200 404 214V236Z" fill="${OC}" stroke="${K}" stroke-width="1.4"/>
+<path d="M300 200Q312 196 318 206M330 186Q344 182 352 192M352 206Q366 204 376 214M312 220Q324 216 334 224" fill="none" stroke="#7E5A31" stroke-width="2.4" stroke-linecap="round"/>
+${pine(320,186,1.05)}${pine(352,178,.8)}
+${row(232,22,5,-6,PB,'#4C7193')}${row(262,18,6,22,'#1E3552','#3F6487')}
+${birds}
+<rect x="374" y="12" width="14" height="14" fill="${RD}"/><path d="M377 16H385M381 16V23M377 23H385" stroke="${PA}" stroke-width="1.4"/>
+<rect width="400" height="300" filter="url(#uk-gr)" opacity=".14" style="mix-blend-mode:multiply"/>
+<rect width="400" height="300" filter="url(#uk-fb)" opacity=".1" style="mix-blend-mode:multiply"/>
+<rect x="1.5" y="1.5" width="397" height="297" fill="none" stroke="${K}" stroke-width="3"/>`);}},
+{name:'Rubber-hose cartoon',look:'Early 1930s cartoon characters: bold, simple silhouettes, arms and legs drawn as smooth tubes of even width with no elbows or knees, ending in puffy four-finger white gloves and oversized rounded shoes. Eyes are tall ovals with black pupils that have a pie-shaped wedge cut out for shine, and mouths are wide grins. The palette is cream, black and one muted red or orange on warm, slightly aged paper.',build:'SVG: body, face and props as filled shapes with thick black outlines; each limb one quadratic path stroked thick with round caps, from a joint on the body to a hand or foot, its control point pushed sideways to bend it; gloves and shoes as small groups placed and turned at the limb ends. For idle motion, recompute the body offset and limb paths at 12 poses a second (on twos) with the feet pinned, so the legs flex as the body squashes. A procedural approximation of hand-drawn animation',added:'2026-11-27',d:'Bendy limbs with no elbows or knees, white gloves, big round shoes and pie-cut eyes, in cream, black and muted red. It bounces in stepped timing, on twos.',use:'Mascots, stickers, playful brand illustration, retro campaigns, loading and empty states',how:'SVG shapes with thick outlines and quadratic limb paths rebuilt 12 times a second, feet pinned while the body bobs; a procedural approximation of hand animation',tags:['SVG','JS'],
+ ctx:'The limbs are hoses, not anatomy: one smooth curve each, constant width, flexing in arcs. Pie-cut eyes, white gloves and big shoes date it to 1928-1935 animation, and any object can be the character. Unlike Corporate Memphis, there are bold outlines, faces, gloves and a vintage palette, and proportions are compact and bouncy, not long and flat. Unlike the Walk cycle plate, which is about the timing of a stride, this is a drawing style; the bounce is a light extra and the still frame carries the look.',
+ params:'limb stroke 6-9% of body width, even; limb bend 15-40 px of control-point offset; glove about 1.5× limb width; pie cut 50-70°; timing 12 poses a second (on twos); bounce 4-8 px with about 5% squash; palette cream, black, one muted red',
+ still:'With motion off it holds a mid-wave pose: one glove up, the other on the hip, both feet planted.',
+ limits:'A procedural approximation of hand-drawn animation: one quadratic curve per limb can’t make S-bends, and the rig only swings, so overlapping action and squash in the limbs need more points. Keep characters original; the style belongs to a period, the classic characters to their owners.',
+ init(st){const K='#17120E',RD='#B8472F',CR='#F4EAD2',BG='#EBDDB9',W='#FBF6EA';
+  const glove=`<g fill="${W}" stroke="${K}" stroke-width="3" stroke-linejoin="round"><path d="M-9 4C-15 -2 -16 -12 -11 -18C-12 -26 -4 -29 -1 -24C1 -31 9 -30 9 -23C15 -26 20 -19 15 -13C19 -8 15 0 9 4Z"/><path d="M-11 -8C-19 -10 -22 -2 -15 2" /><ellipse cx="0" cy="7" rx="12" ry="5.5"/></g><path d="M-4 -6V-14M2 -5V-13" stroke="${K}" stroke-width="2" stroke-linecap="round"/>`;
+  const shoe=f=>`<g transform="scale(${f} 1)"><path d="M6 -10C-6 -12 -30 -10 -36 -1C-38 6 -28 9 -14 9C2 9 14 7 14 -1C14 -6 11 -9 6 -10Z" fill="${K}"/><path d="M-30 -2C-28 -6 -22 -7 -16 -7" fill="none" stroke="${CR}" stroke-width="2.6" stroke-linecap="round"/></g>`;
+  const pie=(cx,cy,rx,ry)=>{const a1=-1.2,a2=-.1;return `M${cx} ${cy}L${(cx+rx*Math.cos(a2)).toFixed(2)} ${(cy+ry*Math.sin(a2)).toFixed(2)}A${rx} ${ry} 0 1 1 ${(cx+rx*Math.cos(a1)).toFixed(2)} ${(cy+ry*Math.sin(a1)).toFixed(2)}Z`;};
+  st.innerHTML=svg(`<defs><radialGradient id="rh-v" cx=".5" cy=".46" r=".7"><stop offset=".55" stop-color="${BG}"/><stop offset="1" stop-color="#C9B184"/></radialGradient></defs>
+<rect width="400" height="300" fill="url(#rh-v)"/>
+<ellipse cx="200" cy="266" rx="96" ry="8" fill="#5A4426" opacity=".22"/>
+<g class="rh-steam" fill="${CR}" stroke="${K}" stroke-width="3"><circle cx="0" cy="0" r="9"/><circle cx="0" cy="0" r="7"/><circle cx="0" cy="0" r="5"/></g>
+<g fill="none" stroke="${K}" stroke-width="8" stroke-linecap="round"><path class="rh-l0"/><path class="rh-l1"/></g>
+<g class="rh-f0" transform="translate(160 262)">${shoe(1)}</g><g class="rh-f1" transform="translate(242 262)">${shoe(-1)}</g>
+<g class="rh-b" stroke="${K}" stroke-linejoin="round">
+ <path d="M150 128C170 64 230 64 250 128" fill="none" stroke-width="9" stroke-linecap="round"/>
+ <path d="M254 166C276 160 290 144 302 122L316 130C306 154 288 182 258 194Z" fill="${RD}" stroke-width="5"/>
+ <path d="M300 124L316 130" stroke-width="7" stroke-linecap="round"/>
+ <path d="M138 196C130 146 162 112 200 112C238 112 270 146 262 196C258 220 236 228 200 228C164 228 142 220 138 196Z" fill="${RD}" stroke-width="5"/>
+ <path d="M146 214C166 226 234 226 254 214" fill="none" stroke-width="5"/>
+ <path d="M166 118C170 98 230 98 234 118Z" fill="${CR}" stroke-width="4.5"/><circle cx="200" cy="96" r="7" fill="${K}" stroke-width="2"/>
+ <path d="M158 160C160 134 178 124 190 130" fill="none" stroke="${CR}" stroke-width="5" stroke-linecap="round"/>
+ <ellipse cx="184" cy="152" rx="11.5" ry="17" fill="${W}" stroke-width="3.5"/><ellipse cx="216" cy="152" rx="11.5" ry="17" fill="${W}" stroke-width="3.5"/>
+ <path d="${pie(186,158,6.5,10)}" fill="${K}" stroke="none"/><path d="${pie(218,158,6.5,10)}" fill="${K}" stroke="none"/>
+ <path d="M170 182C178 206 222 206 232 180C214 190 188 190 170 182Z" fill="${K}" stroke-width="3"/>
+ <path d="M186 196C192 190 206 190 214 196C208 200 192 200 186 196Z" fill="#E07A5F" stroke="none"/>
+ <path d="M164 178C166 182 170 184 172 182M238 176C236 180 232 182 230 180" fill="none" stroke-width="3" stroke-linecap="round"/></g>
+<g fill="none" stroke="${K}" stroke-width="8" stroke-linecap="round"><path class="rh-a0"/><path class="rh-a1"/></g>
+<g class="rh-h0">${glove}</g><g class="rh-h1">${glove}</g>
+<g stroke="${K}" stroke-width="2.4" stroke-linecap="round" class="rh-w"><path d="M0 0L-8 -6"/><path d="M2 -6L-4 -15"/><path d="M8 -8L6 -18"/></g>`);
+  const q=s=>st.querySelector(s),B=q('.rh-b'),A=[q('.rh-a0'),q('.rh-a1')],H=[q('.rh-h0'),q('.rh-h1')],LG=[q('.rh-l0'),q('.rh-l1')],WM=q('.rh-w'),SC=[...q('.rh-steam').children];
+  const FEET=[[166,252],[236,252]];
+  // one pose: p runs 0..1 per bounce; everything is placed from the body’s offset and squash
+  const pose=p=>{const s=Math.sin(p*TAU),bob=-5*Math.max(0,s)+3*Math.max(0,-s),sy=1-.05*Math.max(0,-s),sx=1+.04*Math.max(0,-s);
+   const P=(x,y)=>[200+(x-200)*sx,228+bob+(y-228)*sy];
+   B.setAttribute('transform',`translate(200 ${228+bob}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(-200 -228)`);
+   const wv=Math.cos(p*TAU*2),sh0=P(144,186),hd0=[98+wv*8,104-Math.abs(wv)*4],sh1=P(258,198),hd1=[286,214+bob*.6];
+   A[0].setAttribute('d',`M${sh0[0].toFixed(1)} ${sh0[1].toFixed(1)}Q${(sh0[0]-46).toFixed(1)} ${(sh0[1]+6).toFixed(1)} ${hd0[0].toFixed(1)} ${(hd0[1]+8).toFixed(1)}`);
+   H[0].setAttribute('transform',`translate(${hd0[0].toFixed(1)} ${hd0[1].toFixed(1)}) rotate(${(-14+wv*16).toFixed(1)})`);
+   WM.setAttribute('transform',`translate(${(hd0[0]-14).toFixed(1)} ${(hd0[1]-22).toFixed(1)}) rotate(${(wv*10).toFixed(1)})`);
+   A[1].setAttribute('d',`M${sh1[0].toFixed(1)} ${sh1[1].toFixed(1)}Q${(sh1[0]+44).toFixed(1)} ${(sh1[1]-20).toFixed(1)} ${hd1[0]} ${(hd1[1]+6).toFixed(1)}`);
+   H[1].setAttribute('transform',`translate(${hd1[0]} ${hd1[1].toFixed(1)}) rotate(152)`);
+   [[178,224],[222,224]].forEach(([hx,hy],i)=>{const h=P(hx,hy),f=FEET[i],dir=i?1:-1,bend=10+(228+bob-h[1])+(bob>0?bob*3:0);
+    LG[i].setAttribute('d',`M${h[0].toFixed(1)} ${h[1].toFixed(1)}Q${((h[0]+f[0])/2+dir*(14+bob*2.4)).toFixed(1)} ${((h[1]+f[1])/2).toFixed(1)} ${f[0]} ${f[1]}`);});
+   SC.forEach((c,i)=>{const k=(p*1+i/3)%1;c.setAttribute('cx',(312+k*22+Math.sin(k*6)*4).toFixed(1));c.setAttribute('cy',(112-k*70).toFixed(1));c.setAttribute('r',(5+k*8).toFixed(1));c.setAttribute('opacity',(1-k*k).toFixed(2));});};
+  pose(.25);let shown=-1;
+  // stepped timing: 12 poses a second (animation on twos), one bounce a second
+  return t=>{const f=Math.floor(t*12);if(f===shown)return;shown=f;pose(((f%12)/12+.25)%1);};}},
 ]}
 ]},
 
@@ -2258,6 +2724,55 @@ ${scene}${band(0)}${band(1)}<rect width="400" height="300" fill="url(#vw-sl)"/>`
     x.fillStyle='rgba(0,0,0,.12)';x.beginPath();x.ellipse(p.x,fy,14*(1-Math.min(.6,-p.y/80)),3,0,0,TAU);x.fill();
     x.fillStyle=['#2D6CDF','#E4572E','#2A9D8F'][i];x.beginPath();x.ellipse(p.x,fy-14*p.sy+p.y,14*p.sx,14*p.sy,0,0,TAU);x.fill();});};
   draw(.4);return t=>draw(t);}},
+{name:'Motion blur and afterimages',look:'A fast move shown two ways. Motion blur smears the moving shape along its path inside each frame, longest where it moves fastest; afterimages leave a short train of translucent copies that fade out behind it. Both vanish as the move stops, so the shape at rest is sharp.',
+ build:'Canvas. Motion blur: for each displayed frame, sample the motion at several subframe times inside the shutter interval (for example 1/48 s ending at the frame time), render each sample as a full frame and keep a running average (draw sample k at alpha 1/k), with the sample count scaled to the distance moved. Afterimages: a small ring buffer of past positions spawned at a fixed simulation rate, each with an opacity multiplied by exp(-dt/tau) every frame and drawn oldest first under the live shape',
+ added:'2026-11-27',d:'Speed shown by exposure: a directional smear sampled inside the shutter, or fading copies left behind, both strongest at top speed and gone at rest. Switch the mode.',use:'Fast transitions, sports and game motion, speed emphasis, action UI',how:'Canvas: subframes inside a 1/48 s shutter averaged per frame, or a ring of copies decaying by exp(−dt/τ)',tags:['Canvas','JS'],try:true,
+ ctx:'The shape itself is never redrawn as a streak. Motion blur is time-sampled: every subframe is the same crisp shape at a slightly earlier moment, and averaging them gives a smear whose length is speed times shutter time, so it curves and spins with the path. Afterimages are discrete: separate see-through copies at earlier positions that fade on a time constant, independent of frame rate. Unlike smear frames (a hand-drawn stretched drawing on one or two frames) and a cursor trail (a continuous ribbon of past pointer points), both here come from the motion’s own timing and disappear when it stops.',
+ params:'shutter 1/96-1/24 s (180° at 24 fps is 1/48 s); subframe samples 1 per 2-3 px of travel, capped at 16-32; afterimage spawn rate 30-60 per second, ring of 12-24 copies; decay tau 0.06-0.2 s; starting opacity scaled by speed, 0 below about 150 px/s',
+ still:'Show the move at its fastest moment in the chosen mode, with the rest positions marked, so the smear or the copies are visible without playback.',
+ limits:'Averaging N full renders costs N draws a frame, so keep the scene small or blur only the moving layer. Averaging in 8-bit color bands slightly at high sample counts. Real lens blur also blurs edges sideways; this only smears along the path. Afterimages read as a stylistic effect, not as camera blur.',
+ init(st,card){const S=DPR(),[c,x]=cv(st,400,300,S),A=[70,212],B=[330,212],C=[200,-36],SH=1/48,TAU_G=.09,CYC=2.6,MO='"JetBrains Mono", monospace';
+  const mk=()=>{const k=document.createElement('canvas');k.width=400*S;k.height=300*S;const g=k.getContext('2d');g.scale(S,S);return [k,g];};
+  const [bg,b]=mk(),[sm,s]=mk();
+  // backdrop: court-like paper with the path and the two rest pads, drawn once
+  b.fillStyle='#EFEDE6';b.fillRect(0,0,400,300);b.strokeStyle='#E0DDD3';b.lineWidth=1;
+  for(let i=20;i<400;i+=20){b.beginPath();b.moveTo(i+.5,0);b.lineTo(i+.5,300);b.stroke();}for(let j=20;j<300;j+=20){b.beginPath();b.moveTo(0,j+.5);b.lineTo(400,j+.5);b.stroke();}
+  b.setLineDash([2,6]);b.strokeStyle='#B9B4A6';b.lineWidth=1.5;b.beginPath();b.moveTo(A[0],A[1]);b.quadraticCurveTo(C[0],C[1],B[0],B[1]);b.stroke();b.setLineDash([]);
+  [A,B].forEach(p=>{b.strokeStyle='#8F897A';b.lineWidth=1.5;b.beginPath();b.arc(p[0],p[1],29,0,TAU);b.stroke();b.fillStyle='rgba(0,0,0,.08)';b.beginPath();b.ellipse(p[0],p[1]+27,20,3.5,0,0,TAU);b.fill();});
+  // motion: rest, accelerate, whip past the pad, settle; then back
+  const ob=u=>{const c1=1.70158,c3=c1+1;return 1+c3*(u-1)**3+c1*(u-1)**2;};
+  const ease=u=>u<=0?0:u>=1?1:u<.65?.8*(u/.65)**3:.8+.2*ob((u-.65)/.35);
+  const sAt=T=>{const k=((T%CYC)+CYC)%CYC;if(k<.8)return 0;if(k<1.3)return ease((k-.8)/.5);if(k<2.1)return 1;return 1-ease((k-2.1)/.5);};
+  const st0={x:0,y:0,a:0},st1={x:0,y:0,a:0};
+  const pose=(T,o)=>{const v=sAt(T),m=1-v;o.x=m*m*A[0]+2*m*v*C[0]+v*v*B[0];o.y=m*m*A[1]+2*m*v*C[1]+v*v*B[1];o.a=v*TAU*1.25-.5;return o;};
+  const ball=(g,X,Y,a)=>{g.save();g.translate(X,Y);g.rotate(a);g.fillStyle='#FF5A1F';g.beginPath();g.arc(0,0,22,0,TAU);g.fill();
+   g.strokeStyle='#3A1606';g.lineWidth=2.6;g.beginPath();g.moveTo(-22,0);g.lineTo(22,0);g.moveTo(0,-22);g.lineTo(0,22);g.stroke();
+   g.beginPath();g.arc(-30,0,19,-.86,.86);g.stroke();g.beginPath();g.arc(30,0,19,Math.PI-.86,Math.PI+.86);g.stroke();g.restore();};
+  // afterimages: a fixed ring of copies, spawned at a fixed rate, faded by exp(-dt/tau)
+  const NG=20,G=Array.from({length:NG},()=>({x:0,y:0,a:0,al:0}));let gi=0,gacc=0;
+  const ghosts=(T,dt)=>{const k=Math.exp(-dt/TAU_G);G.forEach(g=>g.al*=k);gacc+=dt;
+   while(gacc>=1/45){gacc-=1/45;pose(T-gacc,st0);pose(T-gacc-.004,st1);const sp=Math.hypot(st0.x-st1.x,st0.y-st1.y)/.004,g=G[gi];gi=(gi+1)%NG;
+    g.x=st0.x;g.y=st0.y;g.a=st0.a;g.al=.62*Math.max(0,Math.min(1,(sp-150)/1500));}};
+  const MODES=['Off','Motion blur','Afterimages'];let mode=1,T=1.1,last=-1e9,cyc=0;
+  st.insertAdjacentHTML('beforeend',`<div class="pc sys-controls mb-c" role="group" aria-label="Speed rendering mode"><span class="sys-controls__readout">Mode</span>${MODES.map((m,i)=>`<button type="button" class="sys-controls__btn" data-m="${i}" aria-pressed="${i===mode}">${m}</button>`).join('')}</div>`);
+  const btns=[...st.querySelectorAll('[data-m]')];
+  const label=(t,r)=>{x.font=`500 10px ${MO}`;x.fillStyle='#4A463D';x.textAlign=r?'right':'left';x.fillText(t,r?386:14,22);x.textAlign='left';};
+  const draw=()=>{pose(T,st0);pose(T-SH,st1);const d=Math.hypot(st0.x-st1.x,st0.y-st1.y)+Math.abs(st0.a-st1.a)*22,sp=Math.round(d/SH/10)*10;
+   if(mode===1&&d>1.5){const N=Math.max(2,Math.min(28,Math.ceil(d/2.2)));
+    for(let k=1;k<=N;k++){pose(T-SH*(1-(k-1)/(N-1)),st1);s.drawImage(bg,0,0,400,300);ball(s,st1.x,st1.y,st1.a);x.globalAlpha=1/k;x.drawImage(sm,0,0,400,300);}
+    x.globalAlpha=1;label(`SHUTTER 1/48 S · ${N} SAMPLES`);}
+   else{x.drawImage(bg,0,0,400,300);
+    if(mode===2){for(let k=1;k<=NG;k++){const g=G[(gi+k-1)%NG];if(g.al<.01)continue;x.globalAlpha=g.al;ball(x,g.x,g.y,g.a);}x.globalAlpha=1;}
+    ball(x,st0.x,st0.y,st0.a);label(mode===2?'AFTERIMAGES · e^(−dt/τ), τ 0.09 S':mode===1?'SHUTTER 1/48 S · 1 SAMPLE':'OFF · ONE POSE A FRAME');}
+   label(`${sp} PX/S`,true);};
+  const setMode=m=>{mode=m;btns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));};
+  // the still: the fastest moment of the first move, with the copies that lead up to it
+  const still=()=>{T=.65;G.forEach(g=>g.al=0);gacc=0;for(let i=0;i<30;i++){T+=1/60;ghosts(T,1/60);}draw();};
+  btns.forEach(b=>b.addEventListener('click',()=>{last=performance.now();setMode(+b.dataset.m);if(!card.live)still();}));
+  card.onLive=l=>{if(!l)still();};
+  still();
+  return (t,dt)=>{const p=Math.floor(T/CYC);T+=dt;ghosts(T,dt);
+   if(Math.floor(T/CYC)!==p&&performance.now()-last>8000&&++cyc%2===0)setMode((mode+1)%3);draw();};}},
 ]},
 {t:'SVG motion',items:[
 {name:'Line drawing',d:'Strokes appear as if drawn by a pen, then erase.',use:'Signatures, logos, route reveals, checkmarks',how:'SVG pathLength plus stroke-dashoffset keyframes',tags:['SVG','CSS'],
@@ -2348,6 +2863,84 @@ ${scene}${band(0)}${band(1)}<rect width="400" height="300" fill="url(#vw-sl)"/>`
    fab(ten,mx,my);draw();};
   st.addEventListener('pointermove',e=>{[mx,my]=ptr(st,e);last=performance.now();if(!card.live)solve();});
   solve();return t=>{if(performance.now()-last>2500){mx=200+130*Math.sin(t*.7);my=118+62*Math.sin(t*1.13);}solve(t);};}},
+{name:'Cutout animation',look:'A figure built from separate flat paper pieces joined by round brass pins at the pivots. It moves by turning whole pieces at those pins and jumps between held poses, with no in-betweens; each piece has a faint paper grain, slightly faceted scissor-cut edges and a small soft shadow on whatever lies under it, which shifts as the piece turns or lifts.',
+ build:'Layered SVG: one group per paper piece, each drawn around its own pivot, with a parent and a pivot point in the parent. JS composes the 2D affine matrices down the hierarchy for each pose and sets them as transform attributes, so the grain pattern (userSpaceOnUse) travels with its piece. Each piece has a blurred black copy in world space just below it, offset by light direction times its lift. Poses are keyframes held for a whole number of frames at 24 fps; a mirrored pose list reverses the action',
+ added:'2026-11-27',d:'Flat paper pieces joined by brass pins, turned at the joints and held in stepped poses. Grain, cut edges and small shadows that shift as the pieces move. Press Replay.',use:'Illustrated explainers, handmade brand motion, short narrative loops, children’s and craft topics',how:'SVG pieces with local pivots; JS composes their matrices per pose and steps through held keyframes. A procedural approximation of hand-cut paper',tags:['SVG','JS'],try:true,
+ ctx:'The construction is the style: every part is a rigid, separately cut piece that overlaps its neighbor at a visible pin, and nothing bends, stretches or squashes. Motion is pose to pose: each pose is held for several frames and the next one simply replaces it, so it reads as a puppet moved by hand under a camera. Shadows are small and soft and sit just under each piece, growing a little when a piece lifts. Unlike a walk cycle (a smoothly tweened stroke rig), animating on twos (a smooth curve sampled at a lower rate) or inverse kinematics (angles solved toward a target), every joint angle here is a chosen key pose.',
+ params:'pieces 8-14, each overlapping its neighbor by 15-30% at the pin; pin radius 1.5-3% of the figure; holds of 2-10 frames at 24 fps; shadow offset 2-4 px along the light, blur 1-2 px, opacity 0.15-0.25, scaled by lift; grain opacity 0.3-0.5; edge facets every 6-12 px',
+ still:'Show one strong held pose with every pin and overlap visible, such as wings raised mid-action.',
+ limits:'Rigid pieces can’t bend or turn in depth, so a turnaround needs a swap to a separate set of pieces (here a flip). Joints look broken if a piece turns past its overlap. Shadows are offset copies, not true light, so stacks deeper than three layers look flat. It is a procedural approximation of hand-cut paper; real cutouts have irregular, hand-made edges.',
+ init(st,card){const id='cu'+Math.random().toString(36).slice(2,7),r=rng(71),GY=238,f=v=>Math.round(v*100)/100;
+  // paper grain: speckles and fibers on a small tile, used as a pattern that moves with each piece
+  const gc=document.createElement('canvas');gc.width=gc.height=96;const gx=gc.getContext('2d');
+  for(let i=0;i<1100;i++){gx.fillStyle=r()<.55?'rgba(255,255,255,.55)':'rgba(0,0,0,.4)';gx.fillRect(r()*96,r()*96,r()<.2?2:1,1);}
+  gx.lineWidth=.6;for(let i=0;i<46;i++){const X=r()*96,Y=r()*96,a=r()*TAU,l=4+r()*9;gx.strokeStyle=`rgba(255,255,255,${(.25+r()*.3).toFixed(2)})`;gx.beginPath();gx.moveTo(X,Y);gx.quadraticCurveTo(X+Math.cos(a+.5)*l*.6,Y+Math.sin(a+.5)*l*.6,X+Math.cos(a)*l,Y+Math.sin(a)*l);gx.stroke();}
+  const GRAIN=gc.toDataURL();
+  // scissor-cut outlines: polygons with a little seeded jitter
+  const P=pts=>'M'+pts.map(([a,b])=>`${f(a+(r()-.5)*.9)} ${f(b+(r()-.5)*.9)}`).join('L')+'Z';
+  const E=(cx,cy,rx,ry,n)=>Array.from({length:n},(_,i)=>[cx+Math.cos(i/n*TAU)*rx,cy+Math.sin(i/n*TAU)*ry]);
+  const WING=[[8,-4],[4,-8],[-10,-9],[-26,-7],[-36,-2],[-38,4],[-30,9],[-14,10],[0,8],[9,3]],PRIM=[[6,-6],[-14,-7],[-40,-3],[-34,0],[-45,3],[-37,5],[-45,9],[-30,10],[-14,9],[6,6]];
+  const LEG=[[-3,-6],[3,-6],[2.4,22],[-2.4,22]],FOOT=[[-2,-2],[2,-2],[2,14],[13,17],[14,20],[-1,20],[-9,19],[-8,17],[-2,15]];
+  // pieces: [key, parent, pivot in parent, outline, color, lift, extras]
+  const D=[['body',null,[0,0],E(-2,-20,46,25,22),'#4C6E8C',1],
+   ['fw','body',[3,-38],WING,'#2C4258',.7],['fp','fw',[-30,3],PRIM,'#22354A',.7],
+   ['l2','body',[-7,0],LEG,'#9A5432',.8],['f2','l2',[0,20],FOOT,'#9A5432',.8],
+   ['tail','body',[-42,-16],[[6,-6],[-30,-16],[-48,-14],[-42,-8],[-53,-4],[-44,0],[-51,6],[-34,7],[6,6]],'#2F4A63',.9],
+   ['head','body',[32,-34],E(8,-12,20,19,18),'#4C6E8C',1.2],['mand','head',[24,-8],[[-2,-2],[18,1],[-1,4]],'#C98B2E',1],
+   ['l1','body',[5,2],LEG,'#B5643A',1],['f1','l1',[0,20],FOOT,'#B5643A',1],
+   ['wing','body',[-2,-34],WING,'#34506B',1.5],['prim','wing',[-30,3],PRIM,'#263C52',1.6]];
+  const Z=['fp','fw','f2','l2','tail','body','mand','head','l1','f1','wing','prim'],byK={};D.forEach(d=>byK[d[0]]={k:d[0],par:d[1],pv:d[2],d:P(d[3]),col:d[4],lift:d[5],brads:[]});
+  // each pin is drawn on whichever of the two pieces sits higher
+  D.forEach(([k,par])=>{if(!par)return;const zc=Z.indexOf(k),zp=Z.indexOf(par);if(zc>zp)byK[k].brads.push([0,0,k==='mand'?1.6:k[0]==='l'||k[0]==='f'?2.1:3]);else byK[par].brads.push([...byK[k].pv,k==='mand'?1.6:k[0]==='l'||k[0]==='f'||k==='fp'?2.2:3]);});
+  const extra={body:`<path d="${P(E(20,-15,16,11,12))}" fill="#D9774B"/><path d="${P(E(20,-15,16,11,12))}" fill="url(#${id}-g)" opacity=".4"/>`,
+   head:`<path d="${P([[24,-18],[46,-11],[25,-5]])}" fill="#E8B04A"/><circle cx="16" cy="-17" r="3.6" fill="#16181C"/><circle cx="17.2" cy="-18.2" r="1.1" fill="#fff"/>`};
+  const brad=([X,Y,R])=>`<circle cx="${X}" cy="${Y}" r="${R}" fill="url(#${id}-b)"/><circle cx="${X}" cy="${Y}" r="${R}" fill="none" stroke="#5E4614" stroke-width=".6"/>`;
+  const strip=(y,col,seed)=>{const q=rng(seed);let d=`M-5 300L-5 ${y}`;for(let X=0;X<=410;X+=7+q()*9)d+=`L${f(X)} ${f(y+(q()-.5)*4)}`;return `<path d="${d}L405 300Z" fill="${col}"/><path d="${d}L405 300Z" fill="url(#${id}-g)" opacity=".45"/>`;};
+  const SEEDS=[[236,GY+5],[246,GY+8],[255,GY+4],[83,GY+6],[92,GY+3],[102,GY+8]];
+  st.innerHTML=`<div class="cut">${svg(`<defs><pattern id="${id}-g" width="96" height="96" patternUnits="userSpaceOnUse"><image href="${GRAIN}" width="96" height="96"/></pattern>
+   <radialGradient id="${id}-b" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#FFF1C2"/><stop offset=".45" stop-color="#D8B25A"/><stop offset="1" stop-color="#8A6A22"/></radialGradient>
+   <filter id="${id}-s" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.3"/></filter></defs>
+   <rect width="400" height="300" fill="#E8DCC4"/><rect width="400" height="300" fill="url(#${id}-g)" opacity=".3"/>
+   <g filter="url(#${id}-s)" opacity=".18"><path d="M-5 300L-5 ${GY-30}C80 ${GY-46} 150 ${GY-26} 230 ${GY-38}S360 ${GY-44} 405 ${GY-34}L405 300Z" transform="translate(3 4)"/></g>
+   <path d="M-5 300L-5 ${GY-30}C80 ${GY-46} 150 ${GY-26} 230 ${GY-38}S360 ${GY-44} 405 ${GY-34}L405 300Z" fill="#CDBE98"/>
+   <g filter="url(#${id}-s)" opacity=".2" transform="translate(2 -1)">${strip(GY-3,'#000',5)}</g>${strip(GY-3,'#7C8F5B',5)}
+   ${SEEDS.map(([X,Y],i)=>`<ellipse cx="${X}" cy="${Y}" rx="3" ry="2" transform="rotate(${i*37} ${X} ${Y})" fill="#F3E6C0"/>`).join('')}
+   <ellipse class="cu-gs" cx="200" cy="${GY+3}" rx="40" ry="5" fill="#2A3320" opacity=".22" filter="url(#${id}-s)"/>
+   ${Z.map(k=>`<g class="cu-sh" data-k="${k}" filter="url(#${id}-s)" opacity=".24"><path d="${byK[k].d}"/></g><g class="cu-p" data-k="${k}"><path d="${byK[k].d}" fill="${byK[k].col}" stroke="rgba(255,255,255,.22)" stroke-width=".8"/><path d="${byK[k].d}" fill="url(#${id}-g)" opacity=".45"/>${extra[k]||''}${byK[k].brads.map(brad).join('')}</g>`).join('')}`)}
+   <div class="pc sys-controls"><span class="sys-controls__readout cu-n"></span><button type="button" class="sys-controls__btn cu-go">Replay</button></div></div>`;
+  Z.forEach(k=>{byK[k].g=st.querySelector(`.cu-p[data-k="${k}"]`);byK[k].s=st.querySelector(`.cu-sh[data-k="${k}"]`);});
+  const gs=st.querySelector('.cu-gs'),lab=st.querySelector('.cu-n'),go=st.querySelector('.cu-go');
+  // key poses (degrees, positive turns clockwise); dx from the start, up = height off the ground, n = frames held at 24 fps
+  const BASE={b:0,h:0,m:0,t:0,w:0,p:0,fw:0,fp:0,l1:-14,f1:16,l2:2,f2:8};
+  const KP=[['stand',{},10],['look',{h:-14,t:8},6],['crouch',{b:14,h:6,t:-10,l1:-48,f1:62,l2:-38,f2:54},5],
+   ['hop',{dx:28,up:38,b:-12,h:-10,t:14,l1:38,f1:-8,l2:44,f2:-6,w:34,p:12,fw:28,fp:8},3],['hop',{dx:52,up:50,b:-4,h:-4,t:6,l1:-40,f1:70,l2:-34,f2:66,w:58,p:30,fw:50,fp:24},3],
+   ['hop',{dx:72,up:20,b:6,t:-6,l1:-22,f1:24,l2:-16,f2:20,w:14,p:4,fw:10},3],['land',{dx:78,b:16,h:8,t:-14,l1:-50,f1:64,l2:-40,f2:56,w:-8,p:-6},4],
+   ['stand',{dx:78},6],['peck',{dx:78,b:30,h:42,t:-18,l1:-34,f1:6,l2:-24,f2:2},3],['peck',{dx:78,b:36,h:58,m:24,t:-22,l1:-40,f1:6,l2:-30,f2:2},2],
+   ['peck',{dx:78,b:44,h:74,t:-26,l1:-48,f1:8,l2:-38,f2:4},3],['peck',{dx:78,b:36,h:56,m:22,t:-22,l1:-40,f1:6,l2:-30,f2:2},2],['peck',{dx:78,b:44,h:74,t:-26,l1:-48,f1:8,l2:-38,f2:4},3],
+   ['look',{dx:78,h:-12,t:6},7],['flap',{dx:78,b:-8,h:-8,t:10,w:78,p:44,fw:66,fp:34},3],['flap',{dx:78,b:2,t:-4,w:-26,p:-18,fw:-18,fp:-12},3],
+   ['flap',{dx:78,b:-8,h:-8,t:10,w:78,p:44,fw:66,fp:34},3],['flap',{dx:78,b:2,t:-4,w:-26,p:-18,fw:-18,fp:-12},3],['fold',{dx:78},8]];
+  const X0=130,MIR=X0+39,N=KP.length*2;
+  const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+  const rot=(d,tx,ty)=>{const a=d*Math.PI/180,co=Math.cos(a),si=Math.sin(a);return [co,si,-si,co,tx,ty];};
+  const app=(M,p)=>[M[0]*p[0]+M[2]*p[1]+M[4],M[1]*p[0]+M[3]*p[1]+M[5]];
+  const KEY={body:'b',head:'h',mand:'m',tail:'t',wing:'w',prim:'p',fw:'fw',fp:'fp',l1:'l1',f1:'f1',l2:'l2',f2:'f2'};
+  const W={};
+  const solve=(q,root)=>{D.forEach(([k,par])=>{const pc=byK[k];W[k]=par?mul(W[par],rot(q[KEY[k]],pc.pv[0],pc.pv[1])):mul(root,rot(q.b,0,0));});};
+  const show=i=>{const half=i>=KP.length,[name,o,n]=KP[i%KP.length],q={...BASE,...o},dir=half?-1:1,X=half?2*MIR-(X0+(q.dx||0)):X0+(q.dx||0);
+   solve(q,[dir,0,0,1,X,0]);
+   // set the feet on the ground, then lift by 'up'
+   const fy=Math.max(...[[14,20],[-9,19]].flatMap(p=>[app(W.f1,p)[1],app(W.f2,p)[1]])),dy=GY+1-fy-(q.up||0);
+   Z.forEach(k=>{const M=W[k],pc=byK[k],lift=pc.lift*(k==='wing'||k==='prim'||k==='fw'||k==='fp'?1+Math.max(0,q.w)/50:1)*(q.up?1.6:1),ox=2.4*lift,oy=3.2*lift;
+    pc.g.setAttribute('transform',`matrix(${M.slice(0,4).map(f).join(' ')} ${f(M[4])} ${f(M[5]+dy)})`);
+    pc.s.setAttribute('transform',`matrix(${M.slice(0,4).map(f).join(' ')} ${f(M[4]+ox)} ${f(M[5]+dy+oy)})`);});
+   const up=q.up||0;gs.setAttribute('cx',f(X-2*dir));gs.setAttribute('rx',f(40*(1-up/110)));gs.setAttribute('opacity',f(.22*(1-up/90)));
+   lab.textContent=`${String(i+1).padStart(2,'0')}/${N} ${name}${half?' (mirrored)':''}`;return n;};
+  let i=0,held=0,acc=0,hold=show(0);go.textContent=card.live?'Replay':'Step';
+  const STILL=14;
+  go.addEventListener('click',()=>{if(card.live){i=0;held=0;acc=0;hold=show(0);}else{i=(i+1)%N;hold=show(i);}});
+  card.onLive=l=>{go.textContent=l?'Replay':'Step';if(!l){i=STILL;hold=show(i);}};
+  i=STILL;hold=show(i);
+  return (t,dt)=>{acc+=dt;while(acc>=1/24){acc-=1/24;if(++held>=hold){held=0;i=(i+1)%N;hold=show(i);}}};}},
 ]},
 {t:'Type in motion',items:[
 {name:'Kinetic type',d:'Letters move as a group with a rolling delay.',use:'Headlines, intros, launch moments',how:'Split into spans, staggered CSS keyframes',tags:['CSS'],
@@ -3248,6 +3841,285 @@ gl_FragColor=vec4(col,1.);}`,640,480);
    let front=false;for(const [z,f] of items){if(!front&&z>0){front=true;x.lineWidth=1;x.strokeStyle='rgba(200,210,255,.16)';P.forEach(p=>half(p,true));}f();}
    if(!front){x.lineWidth=1;x.strokeStyle='rgba(200,210,255,.16)';P.forEach(p=>half(p,true));}};
   let T=6;draw(T);return (t,dt)=>{T+=dt;draw(T);};}},
+{name:'Slit-scan',look:'An image in which every row (or column) shows a different moment, so anything that moves is stretched, slanted or twisted through time while still standing do not change. Rotating shapes curl into spirals and sliding shapes lean into diagonals; the source stays recognizable.',
+ build:'Canvas. Render the source each fixed time step into a ring buffer of past frames kept at reduced resolution, as tiles of one atlas canvas with a 1 px gutter. To compose, draw each output row (or column) as a one-pixel strip copied from the frame that is delay(y) frames old, where delay grows linearly across the image up to the chosen depth. Show the live source in a small inset',
+ added:'2026-11-27',d:'Each strip of the image comes from a different moment, so motion bends and twists through time while the scene stays legible. Set the time depth and the scan direction.',use:'Experimental music visuals, temporal distortion, interactive art, title sequences',how:'Canvas: a 72-frame ring buffer at 200×150 in one atlas, recomposed every frame from one-pixel strips of older frames',tags:['Canvas','JS'],try:true,
+ ctx:'Space becomes a time axis: one edge of the image is now and the other is up to a second ago, and each strip in between is taken from its own moment. Nothing is smeared or blended; every strip is sharp, so the distortion comes only from the different times. Things that don’t move are unchanged, which keeps the scene readable. Scanning by rows leans horizontal motion into diagonals; scanning by columns does the same to vertical motion.',
+ params:'history 30-90 frames captured at a fixed 30-60 per second; buffer resolution 160×120 to 320×240; time depth 0 to the full buffer; scan by rows or columns, or along a gradient or radial map; strip thickness 1 buffer pixel',
+ still:'Fill the buffer at load and show the composed result at mid depth, with the live source inset, so the time-bent image reads without playback.',
+ limits:'Memory grows with frames times resolution, so keep the buffer small and upscale. Strip copies cost one draw per row or column. Fast motion at low capture rates shows stair steps between strips. It needs motion in the source; a still scene looks unchanged.',
+ init(st,card){const [c,x]=cv(st,400,300,DPR()),id='ss'+Math.random().toString(36).slice(2,7),W=200,H=150,F=72,CO=8,TW=W+2,TH=H+2,MO='"JetBrains Mono", monospace';
+  const at=document.createElement('canvas');at.width=CO*TW;at.height=Math.ceil(F/CO)*TH;const a=at.getContext('2d');
+  const RING=['#FFE500','#E4148C','#1192E8'];let head=-1,T=0,acc=0,depth=48,cols=false,last=-1e9,idle=0;
+  const tx=i=>(i%CO)*TW+1,ty=i=>Math.floor(i/CO)*TH+1;
+  // the source: a turning striped ring and a bar that slides across it
+  const scene=T=>{a.fillStyle='#121519';a.fillRect(-1,-1,W+2,H+2);a.strokeStyle='#262B33';a.lineWidth=1;
+   for(let i=10;i<W;i+=20){a.beginPath();a.moveTo(i,0);a.lineTo(i,H);a.stroke();}for(let j=15;j<H;j+=20){a.beginPath();a.moveTo(0,j);a.lineTo(W,j);a.stroke();}
+   const ro=T*2.4,n=12;for(let k=0;k<n;k++){a.fillStyle=RING[k%3];a.beginPath();a.arc(100,75,58,ro+k/n*TAU,ro+(k+1)/n*TAU);a.arc(100,75,34,ro+(k+1)/n*TAU,ro+k/n*TAU,true);a.closePath();a.fill();}
+   a.fillStyle='#F4F1EA';a.beginPath();a.arc(100,75,8,0,TAU);a.fill();
+   const bx=100+78*Math.sin(T*1.9);a.fillRect(bx-5,-1,10,H+2);a.fillStyle='#121519';a.fillRect(bx-1,-1,2,H+2);
+   const by=75+52*Math.sin(T*1.3+1);a.fillStyle='#F4F1EA';a.fillRect(-1,by-3,W+2,6);};
+  const capture=()=>{head=(head+1)%F;a.save();a.translate(tx(head),ty(head));a.beginPath();a.rect(-1,-1,W+2,H+2);a.clip();scene(T);a.restore();};
+  for(let i=0;i<F;i++){T=i/60;capture();}
+  st.insertAdjacentHTML('beforeend',`<div class="pc sys-controls ss-c"><label for="${id}-d">Depth</label><input type="range" class="sys-slider" id="${id}-d" min="0" max="${F-1}" step="1" value="${depth}"><span role="group" aria-label="Scan direction" style="display:contents"><button type="button" class="sys-controls__btn" data-c="0" aria-pressed="true">Rows</button><button type="button" class="sys-controls__btn" data-c="1" aria-pressed="false">Columns</button></span></div>`);
+  const inp=st.querySelector('input'),btns=[...st.querySelectorAll('[data-c]')];
+  const draw=()=>{x.fillStyle='#121519';x.fillRect(0,0,400,300);
+   if(cols)for(let i=0;i<W;i++){const k=(head-Math.round(i/(W-1)*depth)+F)%F;x.drawImage(at,tx(k)+i,ty(k),1,H,i*2,0,2.02,300);}
+   else for(let j=0;j<H;j++){const k=(head-Math.round(j/(H-1)*depth)+F)%F;x.drawImage(at,tx(k),ty(k)+j,W,1,0,j*2,400,2.02);}
+   // the live source, inset
+   x.fillStyle='#F4F1EA';x.fillRect(288,10,104,79);x.drawImage(at,tx(head),ty(head),W,H,290,12,100,75);
+   x.fillStyle='#16181C';x.fillRect(290,75,46,12);x.font=`500 9px ${MO}`;x.fillStyle='#F4F1EA';x.fillText('SOURCE',294,84);
+   // the time axis
+   const tl=cols?`NOW → ${(depth/60).toFixed(2)} S AGO`:`NOW ↓ ${(depth/60).toFixed(2)} S AGO`;x.font=`500 9.5px ${MO}`;
+   x.fillStyle='#16181C';x.fillRect(8,10,x.measureText(tl).width+8,14);x.fillStyle='#F4F1EA';x.fillText(tl,12,20.5);};
+  const setD=v=>{depth=Math.max(0,Math.min(F-1,Math.round(v)));inp.value=depth;inp.setAttribute('aria-valuetext',`${depth} frames, ${(depth/60).toFixed(2)} seconds`);};
+  const setC=v=>{cols=v;btns.forEach(b=>b.setAttribute('aria-pressed',String(!!+b.dataset.c===v)));};
+  inp.addEventListener('input',()=>{last=performance.now();setD(+inp.value);draw();});
+  btns.forEach(b=>b.addEventListener('click',()=>{last=performance.now();setC(!!+b.dataset.c);draw();}));
+  setD(depth);draw();
+  return (t,dt)=>{acc+=Math.min(dt,.05);let k=0;while(acc>=1/60&&k++<3){acc-=1/60;T+=1/60;capture();}
+   // left alone, the depth breathes and the scan direction swaps now and then
+   if(performance.now()-last>5000){idle+=dt;setD(50+20*Math.sin(idle*.7));if(idle%9<dt)setC(!cols);}draw();};}},
+{name:'Video feedback',look:'Echoes of a bright shape spiral outward from the center, each one a little bigger, turned and dimmer than the last, so trails grow from the picture’s own past. The shape changes color over time and the old colors stay in the spiral, fading into dark.',
+ build:'Canvas ping-pong: two offscreen buffers. Each fixed step, clear the target, draw the previous buffer into it scaled up slightly and rotated about a slowly drifting center at an alpha below 1, then draw the live source on top, and swap. Display the current buffer. The same works with two WebGL render targets and a transform-and-fade shader',
+ added:'2026-11-27',d:'Repeated echoes that turn, grow and fade, each frame built from the last frame’s output. Set the feedback and rotation, or reset.',use:'Music visuals, psychedelic motion, experimental backgrounds, VJ loops',how:'Canvas ping-pong buffers: 24 times a second the previous output is drawn back scaled 1.05×, turned and faded, with the source on top',tags:['Canvas','JS'],try:true,
+ ctx:'The picture is fed back into itself, like a camera pointed at its own monitor: what was on screen a moment ago becomes part of the next frame, slightly transformed and darker. So the trails record the source’s motion and color history and keep evolving. Feedback below 1 makes every echo decay, which keeps it stable. Unlike an infinite zoom (fixed nested copies of one picture) or a kaleidoscope (mirrored symmetry of a live source), nothing here is copied by rule; the shapes come from the frame history.',
+ params:'feedback (alpha) 0.5-0.97; scale per step 1.01-1.06 (above 1 echoes spread outward, below 1 they collapse inward); rotation per step −12° to 12°; center drift a few pixels; feedback passes at a fixed 15-30 per second (fewer passes give more distinct echoes)',
+ still:'Run a couple of seconds of feedback at load and show that frame: a full spiral of colored echoes.',
+ limits:'Each step resamples the whole frame, so detail softens with every echo. Feedback near 1 holds trails for long and can wash out to a flat haze; keep it below about 0.97. Costs two full-frame draws per step at device resolution. It can’t reproduce analog noise or color bleed unless added on purpose.',
+ init(st,card){const S=DPR(),[c,x]=cv(st,400,300,S),id='vf'+Math.random().toString(36).slice(2,7),BG='#000',PAL=['#FFE500','#E4148C','#1192E8','#F4F1EA','#FF5A1F','#3DDC97'],HZ=24,ZM=.972;
+  const mk=()=>{const k=document.createElement('canvas');k.width=400*S;k.height=300*S;return [k,k.getContext('2d')];};
+  let [A,a]=mk(),[B,b]=mk(),T=0,acc=0,fb=.95,rt=6,last=-1e9,idle=0;
+  const clear=g=>{g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.fillStyle=BG;g.fillRect(0,0,400*S,300*S);};
+  // the source: two turning triangle outlines and a dot, moving on a slow Lissajous path, stepping through colors
+  const tri=(g,px,py,a,col)=>{g.save();g.translate(px,py);g.rotate(a);g.strokeStyle=col;g.lineWidth=3.5;g.lineJoin='round';g.beginPath();for(let k=0;k<3;k++){const q=k/3*TAU;g[k?'lineTo':'moveTo'](Math.cos(q)*22,Math.sin(q)*22);}g.closePath();g.stroke();g.restore();};
+  const src=(g,T)=>{const i=Math.floor(T*1.4);
+   tri(g,200+120*Math.sin(T*.9),150+80*Math.sin(T*1.3+.6),T*1.7,PAL[i%PAL.length]);tri(g,200-120*Math.sin(T*.9),150-80*Math.sin(T*1.3+.6),-T*1.7,PAL[(i+2)%PAL.length]);
+   g.fillStyle=PAL[(i+4)%PAL.length];g.beginPath();g.arc(200+120*Math.sin(T*.9+2.6),150+80*Math.sin(T*1.3+3.2),6,0,TAU);g.fill();};
+  // one feedback pass per video frame (24 a second): the last output, scaled up, turned and dimmed, then the source on top
+  const step=()=>{T+=1/HZ;clear(b);const cx=200+16*Math.sin(T*.4),cy=150+12*Math.cos(T*.33);
+   b.setTransform(S,0,0,S,0,0);b.translate(cx,cy);b.rotate(rt*Math.PI/180);b.scale(ZM,ZM);b.translate(-cx,-cy);b.globalAlpha=Math.max(0,Math.min(.97,fb));b.drawImage(A,0,0,400,300);
+   // 8-bit fades stall a few levels above black, so take a small constant off every pass to let old echoes reach black
+   b.setTransform(1,0,0,1,0,0);b.globalAlpha=1;b.globalCompositeOperation='difference';b.fillStyle='#010101';b.fillRect(0,0,400*S,300*S);b.globalCompositeOperation='source-over';
+   b.setTransform(S,0,0,S,0,0);src(b,T);[A,B]=[B,A];[a,b]=[b,a];};
+  const show=()=>x.drawImage(A,0,0,400,300);
+  const reset=()=>{T=0;acc=0;clear(a);clear(b);};
+  const warm=()=>{reset();for(let i=0;i<72;i++)step();show();};
+  st.insertAdjacentHTML('beforeend',`<div class="pc sys-controls vf-c"><label for="${id}-f">Feedback</label><input type="range" class="sys-slider" id="${id}-f" min="50" max="97" step="1" value="95"><label for="${id}-r">Rotation</label><input type="range" class="sys-slider" id="${id}-r" min="-15" max="15" step="0.5" value="6"><button type="button" class="sys-controls__btn vf-r" aria-label="Reset" title="Reset"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 8a4.5 4.5 0 1 0 1.4-3.3"/><path d="M4.5 1.5v3.4h3.4"/></svg></button></div>`);
+  const [iF,iR]=st.querySelectorAll('input'),rb=st.querySelector('.pc button');
+  const setF=v=>{fb=v/100;iF.value=v;iF.setAttribute('aria-valuetext',`${v} percent`);},setR=v=>{rt=v;iR.value=v;iR.setAttribute('aria-valuetext',`${v} degrees per frame`);};
+  iF.addEventListener('input',()=>{last=performance.now();setF(+iF.value);if(!card.live)warm();});
+  iR.addEventListener('input',()=>{last=performance.now();setR(+iR.value);if(!card.live)warm();});
+  rb.addEventListener('click',()=>{last=performance.now();if(card.live){reset();show();}else warm();});
+  setF(95);setR(6);warm();
+  // left alone, the rotation drifts slowly through both directions
+  return (t,dt)=>{if(performance.now()-last>6000){idle+=dt;setR(Math.round((7*Math.sin(idle*.22)+3*Math.sin(idle*.57)+2)*2)/2);}
+   acc+=Math.min(dt,.1);let k=0;while(acc>=1/HZ&&k++<2){acc-=1/HZ;step();}show();};}},
+{name:'Rack focus',look:'A scene staged in clear depth planes, near, middle and far, where only one plane is sharp and the others soften by how far they sit from it. Focus travels from plane to plane in a slow, eased pull while nothing in the frame moves, so attention shifts without a cut.',build:'Paint each depth plane once into its own transparent layer (offscreen canvases or stacked elements), stack them back to front, and every frame set each layer’s blur from its distance to an eased focus value: blur = k × |depth − focus|. CSS filter: blur() on stacked canvases, or ctx.filter blur when compositing into one canvas; oversize the layers so blurred edges never pull in from the frame',added:'2026-11-27',d:'One depth plane sharp, the others soft by their distance from it, with focus pulling between planes while nothing moves. A layered approximation of a lens. Pick a plane.',use:'Product storytelling, cinematic emphasis, guided attention, hero scenes with a reveal',how:'Three canvases painted once, stacked, each blurred per frame by its distance from an eased focus value',tags:['Canvas','CSS','JS'],try:true,
+ ctx:'The objects never move or scale; only sharpness changes, so it reads as a camera pulling focus rather than a zoom or a parallax. Depth comes from staging: near things are large, low and cropped by the frame, far things are small and high near the horizon, and nearer planes overlap farther ones. Blur grows with distance from the focal plane on both sides, so the in-focus plane can sit in the middle with both neighbors soft, unlike a uniform background blur or a vignette.',
+ params:'depth planes 3-5; blur 1-2% of frame width per depth step; pull duration 1-2 s with ease-in-out; hold 2-4 s per plane in an automatic sequence; layers oversized 5-10% to hide edge falloff',
+ still:'Focus rests on the middle plane, with the near and far planes visibly soft. The plane buttons still change focus instantly.',
+ limits:'Planes are flat cards, so blur steps between them instead of varying continuously along a receding floor, and bright points blur into soft smudges, not shaped lens bokeh. Large blur radii on big layers cost GPU time on low-end phones; keep the layer count small.',
+ init(st,card){const s=DPR(),W=440,H=330,r=rng(271);
+  st.insertAdjacentHTML('beforeend','<div class="rkf"></div><div class="pc sys-controls" role="group" aria-label="Focus plane"><span class="sys-controls__readout">Focus</span><button type="button" class="sys-controls__btn" aria-pressed="false" data-p="0">Near</button><button type="button" class="sys-controls__btn" aria-pressed="true" data-p="1">Middle</button><button type="button" class="sys-controls__btn" aria-pressed="false" data-p="2">Far</button></div>');
+  const wrap=st.querySelector('.rkf'),btns=[...st.querySelectorAll('[data-p]')];
+  // one canvas per plane, 10% larger than the stage so a blurred edge never shows the frame; appended far to near
+  const mk=()=>{const c=document.createElement('canvas');c.width=W*s;c.height=H*s;wrap.appendChild(c);const g=c.getContext('2d');g.scale(s,s);g.translate(20,15);return [c,g];};
+  const [cF,gF]=mk(),[cM,gM]=mk(),[cN,gN]=mk(),LAY=[[cN,0],[cM,1],[cF,2]];
+  // floor: the same gradient and boards in every plane, so the strips join without a seam
+  const HZ=150,VPX=200,VPY=40,boards=[];for(let i=-14;i<=14;i++)boards.push(VPX+i*58);
+  const floor=(g,y0)=>{g.save();g.beginPath();g.rect(-20,y0,440,330);g.clip();const gr=g.createLinearGradient(0,HZ,0,315);gr.addColorStop(0,'#9C7A58');gr.addColorStop(1,'#5A3F2C');g.fillStyle=gr;g.fillRect(-20,HZ,440,180);
+   g.strokeStyle='rgba(40,24,14,.28)';g.lineWidth=.9;g.beginPath();for(const bx of boards){const k=(HZ-VPY)/(315-VPY);g.moveTo(VPX+(bx-VPX)*k,HZ);g.lineTo(bx,315);}g.stroke();
+   g.strokeStyle='rgba(40,24,14,.2)';g.beginPath();for(let k=0;k<9;k++){const y=HZ+6+k*k*2.1,a=(y-VPY)/(315-VPY);for(let b=0;b<boards.length-1;b++){if((b+k)%3)continue;const x0=VPX+(boards[b]-VPX)*a,x1=VPX+(boards[b+1]-VPX)*a;g.moveTo(x0,y);g.lineTo(x1,y);}}g.stroke();g.restore();};
+  // far plane: wall, dusk window with lit city, a lamp on a side table, a small plant
+  {const g=gF,gw=g.createLinearGradient(0,-15,0,HZ);gw.addColorStop(0,'#BDB3A4');gw.addColorStop(1,'#D6CCBC');g.fillStyle=gw;g.fillRect(-20,-15,440,HZ+15);
+   const pool=g.createRadialGradient(318,96,4,318,96,110);pool.addColorStop(0,'rgba(255,214,150,.55)');pool.addColorStop(1,'rgba(255,214,150,0)');g.fillStyle=pool;g.fillRect(200,-15,220,HZ+15);
+   const sky=g.createLinearGradient(0,24,0,122);sky.addColorStop(0,'#1F2A4D');sky.addColorStop(.6,'#5B5C88');sky.addColorStop(1,'#D9946C');g.fillStyle=sky;g.fillRect(36,24,118,98);
+   let bx=36;while(bx<154){const bw=8+r()*14,bh=22+r()*52;g.fillStyle='#1A2036';g.fillRect(bx,122-bh,bw,bh);g.fillStyle='#FFD58A';for(let wy=122-bh+4;wy<118;wy+=6)for(let wx=bx+2;wx<bx+bw-2;wx+=4)if(r()<.32)g.fillRect(wx,wy,1.6,2);bx+=bw+1;}
+   g.fillStyle='#ECE4D6';g.fillRect(30,18,130,6);g.fillRect(30,122,130,7);g.fillRect(30,18,6,108);g.fillRect(154,18,6,108);g.fillRect(93,24,4,98);g.fillRect(36,70,118,3);
+   g.fillStyle='#E8E0D2';g.fillRect(-20,HZ-5,440,5);floor(g,HZ);
+   g.fillStyle='rgba(30,18,10,.25)';g.beginPath();g.ellipse(318,168,32,4,0,0,TAU);g.fill();
+   g.fillStyle='#3B2A20';g.fillRect(292,128,52,5);g.fillRect(296,133,3,35);g.fillRect(337,133,3,35);g.fillRect(299,150,38,2);
+   g.fillStyle='#2E2A28';g.fillRect(316,108,4,20);g.beginPath();g.ellipse(318,128,10,2.4,0,0,TAU);g.fill();
+   const sh=g.createLinearGradient(302,0,334,0);sh.addColorStop(0,'#E9C489');sh.addColorStop(.5,'#FBE7BE');sh.addColorStop(1,'#D9AE6E');g.fillStyle=sh;g.beginPath();g.moveTo(306,86);g.lineTo(330,86);g.lineTo(337,110);g.lineTo(299,110);g.closePath();g.fill();
+   g.fillStyle='rgba(30,18,10,.25)';g.beginPath();g.ellipse(118,170,16,2.6,0,0,TAU);g.fill();
+   g.fillStyle='#B4583A';g.beginPath();g.moveTo(108,154);g.lineTo(128,154);g.lineTo(125,170);g.lineTo(111,170);g.closePath();g.fill();
+   for(let i=0;i<9;i++){const a=-Math.PI/2+(i-4)*.32,l=14+r()*10;g.fillStyle=i%2?'#4E7A45':'#3D6438';g.save();g.translate(118,154);g.rotate(a);g.beginPath();g.ellipse(l*.55,0,l*.55,3,0,0,TAU);g.fill();g.restore();}}
+  // middle plane: its strip of floor, a glass bottle with a few stems
+  {const g=gM;floor(g,182);const cx=252;g.fillStyle='rgba(30,18,10,.32)';g.beginPath();g.ellipse(cx+6,228,34,6,0,0,TAU);g.fill();
+   g.strokeStyle='#4E6B3A';g.lineWidth=1.6;g.lineCap='round';const tips=[];
+   for(let i=0;i<4;i++){const ex=cx-26+i*17+r()*6,ey=58+r()*30;g.beginPath();g.moveTo(cx-2+i*1.4,140);g.quadraticCurveTo(cx-6+i*6,100,ex,ey);g.stroke();tips.push([ex,ey]);
+    for(let k=0;k<3;k++){const t=.3+k*.22,lx=cx-2+(ex-cx)*t,ly=140+(ey-140)*t;g.fillStyle='#5C8048';g.save();g.translate(lx,ly);g.rotate((k%2?-.9:.9)+(i-1.5)*.2);g.beginPath();g.ellipse(6,0,6,2.2,0,0,TAU);g.fill();g.restore();}}
+   tips.forEach(([ex,ey],i)=>{g.fillStyle=i%2?'#F2C14E':'#F6E7C1';for(let k=0;k<6;k++){g.beginPath();g.arc(ex+Math.cos(k)*3.4,ey+Math.sin(k)*3.4,2.6,0,TAU);g.fill();}g.fillStyle='#B5752B';g.beginPath();g.arc(ex,ey,2,0,TAU);g.fill();});
+   const vb=g.createLinearGradient(cx-30,0,cx+30,0);vb.addColorStop(0,'#1E5A5E');vb.addColorStop(.35,'#4FA3A0');vb.addColorStop(.6,'#2F7C7D');vb.addColorStop(1,'#163F44');g.fillStyle=vb;
+   g.beginPath();g.moveTo(cx-24,226);g.bezierCurveTo(cx-34,206,cx-32,176,cx-20,164);g.bezierCurveTo(cx-10,154,cx-8,150,cx-8,138);g.lineTo(cx+8,138);g.bezierCurveTo(cx+8,150,cx+10,154,cx+20,164);g.bezierCurveTo(cx+32,176,cx+34,206,cx+24,226);g.closePath();g.fill();
+   g.fillStyle='#174247';g.fillRect(cx-10,134,20,5);g.fillStyle='rgba(255,255,255,.55)';g.fillRect(cx-17,174,3.2,40);g.fillRect(cx-5,141,2,14);
+   g.fillStyle='#F3EBDD';g.fillRect(cx-20,192,40,18);g.fillStyle='#1E5A5E';g.fillRect(cx-14,197,28,2);g.fillRect(cx-10,202,20,1.5);}
+  // near plane: the front strip of floor and a large mug, cropped by the frame
+  {const g=gN;floor(g,256);const L=34,R=154,cx=(L+R)/2,rx=(R-L)/2,top=196;
+   g.strokeStyle='#C24A2E';g.lineWidth=13;g.beginPath();g.ellipse(R+4,250,24,30,0,-1.45,1.45);g.stroke();
+   const mb=g.createLinearGradient(L,0,R,0);mb.addColorStop(0,'#9E3220');mb.addColorStop(.3,'#E5714E');mb.addColorStop(.55,'#CF5536');mb.addColorStop(1,'#8C2A1A');g.fillStyle=mb;g.fillRect(L,top,R-L,140);
+   g.strokeStyle='#F4E9DA';g.lineWidth=2.2;[236,246].forEach(y=>{g.beginPath();g.ellipse(cx,y,rx,10,0,0,Math.PI);g.stroke();});
+   g.fillStyle='#F4E9DA';g.beginPath();g.ellipse(cx,top,rx,11,0,0,TAU);g.fill();g.fillStyle='#3B2416';g.beginPath();g.ellipse(cx,top+1,rx-6,8,0,0,TAU);g.fill();
+   g.fillStyle='rgba(255,236,210,.35)';g.beginPath();g.ellipse(cx-14,top+1,18,3,0,0,TAU);g.fill();g.fillStyle='rgba(255,255,255,.4)';g.fillRect(L+24,top+18,4,90);}
+  let f=1,tg=1,from=1,tt=1,last=-1e9,hold=3.6,si=1,cache=['','',''];const SEQ=[1,2,1,0],PULL=1.5;
+  const ease=v=>v<.5?4*v*v*v:1-Math.pow(-2*v+2,3)/2;
+  const apply=()=>{const k=3.6*(st.clientWidth||400)/400;LAY.forEach(([c,d],i)=>{const v=`blur(${(k*Math.abs(d-f)).toFixed(2)}px)`;if(v!==cache[i]){cache[i]=v;c.style.filter=v;}});};
+  const set=p=>{from=f;tg=p;tt=0;btns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.p===p)));};
+  btns.forEach(b=>b.addEventListener('click',()=>{last=performance.now();set(+b.dataset.p);if(!card.live){f=tg;tt=1;apply();}}));
+  addEventListener('resize',()=>{cache=['','',''];apply();});apply();
+  return (t,dt)=>{if(performance.now()-last>7000){hold-=dt;if(hold<=0){hold=3.6;si=(si+1)%SEQ.length;set(SEQ[si]);}}
+   if(tt<1){tt=Math.min(1,tt+dt/PULL);f=from+(tg-from)*ease(tt);apply();}};}},
+{name:'Mechanical linkage',look:'A mechanism in flat side view, drawn like a technical diagram: a turning crank disk with a pin, a connecting rod, and a slider running in a guide, with hatched ground symbols at the fixed points and dashed construction lines. The parts stay joined and every position follows from one angle, so the slider speeds up and slows down by itself near each end of its stroke.',build:'One shared geometry function: from the crank angle θ, crank radius r and rod length L, the pin is (r cos θ, r sin θ) and the slider sits at r cos θ + √(L² − (r sin θ)²). SVG groups for crank, rod and slider are transformed from those values every frame; fixed parts use a hatch pattern; the crank is a focusable slider control that also takes pointer drags',added:'2026-11-27',d:'A technical side view of a working mechanism: crank, rod and slider stay joined, and every part’s position follows from one angle. Drag the crank or use the arrow keys.',use:'Technical explainers, manufacturing and engineering stories, mechanical diagrams, how-it-works product pages',how:'SVG parts placed every frame from one function of the crank angle and the link lengths; the crank takes pointer drags and arrow keys',tags:['SVG','JS'],try:true,
+ ctx:'Nothing is keyframed: the slider’s position, the rod’s angle and the pin’s place are all computed from the crank angle and the two link lengths, so the motion is exact at every angle, including the uneven slider speed near the dead centers. Unlike an exploded-view assembly, the parts never separate; unlike inverse kinematics, the drive runs forward from a known input angle instead of solving joints to reach a target. Drawing conventions carry the technical feel: thin ink outlines, flat fills, hatched ground, dash-dot centerlines and a stroke dimension.',
+ params:'rod length 2.5-4 × crank radius (shorter rods make the slider motion more uneven); speed 0-60 rpm; arrow keys 5° steps, Page Up and Page Down 30°; outline weight 1.2-2 px; hatch spacing 5-7 px',
+ still:'The linkage rests at a three-quarter angle with the readout showing its angle and slider position. Dragging the crank and the arrow keys still move it.',
+ limits:'A flat 2D side view with no friction, inertia or loads; rods are treated as rigid and joints as perfect pins. The rod must be longer than the crank radius or the geometry has no solution.',
+ init(st,card){const id='csl'+Math.random().toString(36).slice(2,6),CX=104,CY=124,R=46,L=150,MO='font-family="JetBrains Mono, monospace"',IK='#1D2430';
+  const hatchRect=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#${id}-h)"/>`;
+  st.innerHTML=`<div class="csl"><svg viewBox="0 0 400 300"><g aria-hidden="true"><defs><pattern id="${id}-h" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V6" stroke="${IK}" stroke-width="1"/></pattern></defs>
+   <rect width="400" height="300" fill="#EEF0EA"/>
+   <path d="M30 ${CY}H386" stroke="#7C8794" stroke-width=".8" stroke-dasharray="14 3 2 3"/><path d="M${CX} ${CY-70}V${CY+44}" stroke="#7C8794" stroke-width=".8" stroke-dasharray="14 3 2 3"/>
+   <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#7C8794" stroke-width=".8" stroke-dasharray="3 3"/>
+   ${hatchRect(196,CY-36,180,9)}<path d="M196 ${CY-27}H376" stroke="${IK}" stroke-width="1.6"/>${hatchRect(196,CY+27,180,9)}<path d="M196 ${CY+27}H376" stroke="${IK}" stroke-width="1.6"/>
+   <path d="M${CX} ${CY}L${CX-32} ${CY+78}H${CX+32}Z" fill="#E1E5DE" stroke="${IK}" stroke-width="1.6" stroke-linejoin="round"/>${hatchRect(CX-44,CY+78,88,9)}<path d="M${CX-44} ${CY+78}H${CX+44}" stroke="${IK}" stroke-width="1.6"/>
+   <g ${MO} font-size="9" fill="#4A5361"><path d="M${CX+L-R} ${CY+50}H${CX+L+R}M${CX+L-R} ${CY+44}V${CY+56}M${CX+L+R} ${CY+44}V${CY+56}" stroke="#4A5361" stroke-width=".8"/>
+    <path d="M${CX+L-R} ${CY+50}l6 -2.5v5zM${CX+L+R} ${CY+50}l-6 -2.5v5z" fill="#4A5361"/><text x="${CX+L}" y="${CY+66}" text-anchor="middle">STROKE 2r = ${2*R}</text><path class="csl-mk" d="M0 0l-4 -7h8z" fill="#D9632B"/>
+    <text x="16" y="24" font-size="10" fill="${IK}" class="csl-ra"></text><text x="16" y="38" font-size="10" fill="${IK}" class="csl-rx"></text><text x="16" y="52">r ${R} · L ${L}</text>
+    <text x="384" y="24" text-anchor="end" letter-spacing="1">CRANK-SLIDER</text></g></g>
+   <g class="csl-sl" aria-hidden="true"><rect x="-18" y="-25" width="64" height="50" fill="#B9C7D3" stroke="${IK}" stroke-width="1.6"/><path d="M30 -25V25M38 -25V25" stroke="${IK}" stroke-width="1"/></g>
+   <g class="csl-ck" tabindex="0" role="slider" aria-label="Crank angle" aria-valuemin="0" aria-valuemax="359"><circle class="csl-ring" r="66" fill="none" stroke="#2D43D9" stroke-width="2.5"/>
+    <g class="csl-dk"><circle r="58" fill="#CBD5DD" stroke="${IK}" stroke-width="1.6"/><path d="M-50 0A50 50 0 0 1 -14 -48L-10 -20A22 22 0 0 0 -10 20L-14 48A50 50 0 0 1 -50 0Z" fill="#9FAFBD" stroke="${IK}" stroke-width="1"/>
+     <circle r="12" fill="#EEF0EA" stroke="${IK}" stroke-width="1.6"/><circle r="3" fill="${IK}"/><path d="M14 0H${R-10}" stroke="${IK}" stroke-width="1"/></g></g>
+   <g class="csl-rod" aria-hidden="true"><path d="M0 -11A11 11 0 0 0 0 11L${L} 7A7 7 0 0 0 ${L} -7Z" fill="#F0A35E" stroke="${IK}" stroke-width="1.6" stroke-linejoin="round"/><circle r="5.5" fill="#EEF0EA" stroke="${IK}" stroke-width="1.4"/><circle cx="${L}" r="4.5" fill="#EEF0EA" stroke="${IK}" stroke-width="1.4"/></g></svg>
+   <div class="pc sys-controls"><label for="${id}">Speed</label><input type="range" class="sys-slider" id="${id}" min="0" max="60" step="1" value="18"><output for="${id}">18 rpm</output></div></div>`;
+  const q=k=>st.querySelector(k),ck=q('.csl-ck'),dk=q('.csl-dk'),rod=q('.csl-rod'),sl=q('.csl-sl'),mk=q('.csl-mk'),ra=q('.csl-ra'),rx=q('.csl-rx'),inp=q('input'),out=q('output'),sv=q('svg');
+  ck.setAttribute('transform',`translate(${CX} ${CY})`);
+  let th=40*Math.PI/180,rpm=18,last=-1e9,drag=null;
+  // the whole mechanism follows from the crank angle and the two link lengths
+  const set=a=>{th=((a%TAU)+TAU)%TAU;const px=CX+R*Math.cos(th),py=CY-R*Math.sin(th),sx=CX+R*Math.cos(th)+Math.sqrt(L*L-(R*Math.sin(th))**2);
+   dk.setAttribute('transform',`rotate(${(-th*180/Math.PI).toFixed(2)})`);
+   rod.setAttribute('transform',`translate(${px.toFixed(2)} ${py.toFixed(2)}) rotate(${(Math.atan2(CY-py,sx-px)*180/Math.PI).toFixed(2)})`);
+   sl.setAttribute('transform',`translate(${sx.toFixed(2)} ${CY})`);mk.setAttribute('transform',`translate(${sx.toFixed(2)} ${CY+50})`);
+   const deg=Math.round(th*180/Math.PI)%360,xs=sx-CX;ra.textContent=`θ  ${String(deg).padStart(3,'0')}°`;rx.textContent=`x  ${xs.toFixed(1)}`;
+   ck.setAttribute('aria-valuenow',deg);ck.setAttribute('aria-valuetext',`${deg} degrees, slider at ${Math.round(xs)}`);};
+  const ang=e=>{const [X,Y]=ptr(st,e);return Math.atan2(CY-Y,X-CX);};
+  ck.addEventListener('pointerdown',e=>{drag=th-ang(e);ck.setPointerCapture(e.pointerId);last=performance.now();ck.focus({preventScroll:true});e.preventDefault();});
+  ck.addEventListener('pointermove',e=>{if(drag===null)return;set(ang(e)+drag);last=performance.now();});
+  const up=()=>{drag=null;last=performance.now();};ck.addEventListener('pointerup',up);ck.addEventListener('pointercancel',up);
+  ck.addEventListener('keydown',e=>{const D={ArrowRight:5,ArrowUp:5,ArrowLeft:-5,ArrowDown:-5,PageUp:30,PageDown:-30}[e.key];
+   if(D!==undefined){set(th+D*Math.PI/180);}else if(e.key==='Home')set(0);else if(e.key==='End')set(Math.PI);else return;e.preventDefault();last=performance.now();});
+  inp.addEventListener('input',()=>{rpm=+inp.value;out.textContent=rpm+' rpm';});
+  set(th);
+  // while nobody holds or nudges it, the crank turns at the set speed
+  return (t,dt)=>{if(drag===null&&performance.now()-last>2500&&rpm>0)set(th+rpm/60*TAU*dt);};}},
+{name:'Ink bleed',look:'Ink soaking into absorbent paper, like fountain-pen ink on blotting paper. Each mark keeps a dark pooled core where it landed, then wicks outward in long, branching feathers that run along the paper’s fibers, with a lighter wash behind the front and a darker tide line where pigment piled up as the wet edge stopped. Edges stay crisp; nothing glows or blurs.',build:'A low-resolution grid (about 200 × 150) of water, suspended pigment and settled pigment. Long fiber strands with a slowly drifting direction (a few of them extra-long capillary channels) are rasterized into a density and orientation field, and every neighbor pair gets a conductance and a wetting threshold from how well the pair lines up with the local fibers. Each step water flows between pairs by that conductance, a dry cell only wets once the water pushing in passes the pair’s threshold, pigment rides along at a slower rate, the wet front evaporates faster than the interior so pigment piles up there and settles, and the rest dries in place. Render per pixel with bilinear sampling and a hard contrast threshold, so the stain has a defined edge, multiplied over a paper texture that shows the same fibers',added:'2026-11-27',d:'A dark pooled core that wicks outward in long feathers along the paper’s fibers, with a pale wash behind the front and a darker tide line where it stopped. Tap the paper or drop ink.',use:'Organic reveals, print-inspired motion, editorial transitions, calligraphy and stationery brands, slow ambient backgrounds',how:'Canvas: a 200 × 150 absorption grid where each neighbor pair conducts by its alignment with seeded fiber strands, faster evaporation at the wet front for the tide line, rendered per pixel with a hard edge over a fibrous paper',tags:['Canvas','JS'],try:true,
+ ctx:'There is no flow field and nothing swirls: ink stays where it lands and only creeps through the paper, so it reads as absorption, not ink in water. Spreading is strongly directional: water runs far along the fibers and barely crosses them, so a round drop grows into an irregular, branching shape several times its size, never a smooth expanding circle or radial gradient. Pigment lags the water, which separates a dark core, a lighter wash and a tide line at the stalled front, and the edge is drawn with a threshold, not a blur.',
+ params:'grid 160-240 cells wide; 600-1000 fiber strands, 20-60 cells long, 15-20% of them long, highly conductive channels, direction drifting by a slow noise field; conductance across fibers 5-15% of conductance along them; wetting threshold 0.05 along fibers to 0.5 across; pigment speed 40-60% of water; front evaporation 5-10 × interior; edge threshold at 2-4% ink; 2-3 steps per frame',
+ still:'A sheet with a pen stroke and a few drops that have already bled and dried, feathers and tide lines included. Taps and the Drop ink button still add marks, which bleed to their dried state at once.',
+ limits:'The grid is coarse, so feathers are a few pixels wide at the finest; very fine hairline bleeding needs a larger grid and more steps. It models one ink on one paper; mixing inks or granulating watercolor would need more channels. Water carries no momentum, so it can’t run downhill or form drips.',
+ init(st,card){const GW=200,GH=150,N=GW*GH,r=rng(311),nz=perlin(311),s=DPR();
+  const [c,x]=cv(st,400,300,s);c.style.touchAction='manipulation';c.style.cursor='crosshair';
+  st.insertAdjacentHTML('beforeend','<div class="pc sys-controls" role="group" aria-label="Ink"><span class="sys-controls__readout">Paper</span><button type="button" class="sys-controls__btn" data-a="drop">Drop ink</button><button type="button" class="sys-controls__btn" data-a="reset">Reset</button></div>');
+  const F=()=>new Float32Array(N),Wt=F(),P=F(),D=F(),dW=F(),dP=F(),edge=new Uint8Array(N),fd=F(),ox=F(),oy=F(),base=F();
+  // fibers: long strands whose direction drifts with a slow noise field, so the sheet has a grain that changes across it
+  const strands=[];for(let k=0;k<900;k++){let px=r()*GW,py=r()*GH,a=.3+2.4*fbm(nz,px*.012,py*.012,2)+(r()-.5)*.35;const ch=r()<.18,len=ch?45+r()*50:20+r()*40,inc=ch?1.1:.45,pts=[[px,py]];
+   for(let u=0;u<len;u+=.6){a+=(r()-.5)*.09;px+=Math.cos(a)*.6;py+=Math.sin(a)*.6;const i=px|0,j=py|0;if(i<0||j<0||i>=GW||j>=GH)break;const q=j*GW+i;fd[q]+=inc;ox[q]+=Math.cos(2*a);oy[q]+=Math.sin(2*a);pts.push([px,py]);}strands.push(pts);}
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const q=j*GW+i,l=Math.hypot(ox[q],oy[q])||1;ox[q]/=l;oy[q]/=l;fd[q]=Math.min(1.6,fd[q]);base[q]=Math.max(0,Math.min(1,.5+fbm(nz,i*.06+30,j*.06,3)*1.4));}
+  // every neighbor pair (east, south, south-east, south-west) gets a conductance and a wetting threshold from its fiber alignment
+  const DX=[1,0,1,-1],DY=[0,1,1,1],WD=[1,1,.7,.7],G=new Float32Array(N*4),PIN=new Float32Array(N*4);
+  for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;for(let d=0;d<4;d++){const ii=i+DX[d],jj=j+DY[d];if(ii<0||ii>=GW||jj>=GH){G[k*4+d]=0;PIN[k*4+d]=9;continue;}
+   const m=jj*GW+ii,ph=Math.atan2(DY[d],DX[d]),c2=Math.cos(2*ph),s2=Math.sin(2*ph),al=q=>(1+ox[q]*c2+oy[q]*s2)/2,fa=(fd[k]*al(k)**3+fd[m]*al(m)**3)/2,bb=(base[k]+base[m])/2;
+   G[k*4+d]=WD[d]*(.002+.004*bb+.1*Math.min(1,fa*1.5));PIN[k*4+d]=Math.max(.02,.6-.9*Math.min(1,fa*1.6)-.05*fa-.08*bb);}}
+  // paper: warm stock with the same strands drawn faintly, plus a fine fiber map that textures the ink
+  const pc=document.createElement('canvas');pc.width=400*s;pc.height=300*s;const pg=pc.getContext('2d');{const im=pg.createImageData(pc.width,pc.height),d=im.data,rp=rng(7);
+   for(let y=0;y<pc.height;y++)for(let X=0;X<pc.width;X++){const o=(y*pc.width+X)*4,v=fbm(nz,X/s*.02+40,y/s*.02,3)*9+(rp()-.5)*6;d[o]=244+v;d[o+1]=239+v;d[o+2]=228+v;d[o+3]=255;}pg.putImageData(im,0,0);
+   pg.scale(s,s);pg.lineWidth=.55;strands.forEach((pts,i)=>{if(i%3)return;pg.strokeStyle=i%2?'rgba(160,140,110,.12)':'rgba(255,255,255,.55)';pg.beginPath();pts.forEach(([u,v],k)=>k?pg.lineTo(u*2,v*2):pg.moveTo(u*2,v*2));pg.stroke();});}
+  const ft=new Float32Array(400*300);{const o=document.createElement('canvas');o.width=400;o.height=300;const g=o.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,400,300);g.strokeStyle='#fff';g.lineWidth=1;g.globalAlpha=.7;
+   strands.forEach(pts=>{g.beginPath();pts.forEach(([u,v],k)=>k?g.lineTo(u*2,v*2):g.moveTo(u*2,v*2));g.stroke();});const d=g.getImageData(0,0,400,300).data;for(let i=0;i<ft.length;i++)ft[i]=d[i*4]/255;}
+  const lay=document.createElement('canvas');lay.width=400;lay.height=300;const lx=lay.getContext('2d'),im=lx.createImageData(400,300),A=F();
+  const MOB=.7,EV=.0002,EVE=.0025,CMAX=1.6,DEP=.0012,DEPE=.16;
+  let j0=0,j1=GH-1;   // only rows near water are stepped
+  const step=()=>{const a0=Math.max(0,j0-1),a1=Math.min(GH-1,j1+1);j0=GH;j1=-1;for(let j=a0;j<=a1;j++)for(let i=0;i<GW;i++){const k=j*GW+i,wk=Wt[k];
+    for(let d=0;d<4;d++){const g=G[k*4+d];if(g===0)continue;const m=k+DX[d]+DY[d]*GW,wm=Wt[m];if(wk===0&&wm===0)continue;
+     const df=wk-wm,src=df>0?k:m,dst=df>0?m:k;if(Wt[dst]<.01){edge[src]=1;if(Wt[src]<PIN[k*4+d])continue;}
+     const f=g*df;dW[k]-=f;dW[m]+=f;const pf=f*P[src]/(Wt[src]+1e-6)*MOB;dP[k]-=pf;dP[m]+=pf;}}
+   for(let k=Math.max(0,a0-1)*GW,ke=Math.min(GH,a1+2)*GW;k<ke;k++){let w=Wt[k]+dW[k],p=P[k]+dP[k];dW[k]=0;dP[k]=0;if(w<=0&&p<=0){Wt[k]=0;P[k]=0;edge[k]=0;continue;}
+    const ed=edge[k];w-=EV+(ed?EVE:0);edge[k]=0;if(w<=.002){D[k]+=Math.max(0,p);Wt[k]=0;P[k]=0;continue;}
+    const dep=p*(ed?DEPE:DEP)+Math.max(0,p-CMAX*w)*.5;p-=dep;D[k]+=dep;Wt[k]=w;P[k]=p;const jr=k/GW|0;if(jr<j0)j0=jr;if(jr>j1)j1=jr;}};
+  // per pixel: bilinear ink amount, textured by the fibers, then a hard threshold for a crisp edge
+  const render=()=>{for(let k=0;k<N;k++)A[k]=D[k]+P[k]*.55;const d=im.data;let o=0;
+   for(let y=0;y<300;y++){const gy=Math.min(GH-1.001,Math.max(0,y/2-.25)),j0=gy|0,fy=gy-j0;
+    for(let X=0;X<400;X++,o+=4){const gx=Math.min(GW-1.001,Math.max(0,X/2-.25)),i0=gx|0,fx=gx-i0,k=j0*GW+i0;
+     let a=(A[k]*(1-fx)+A[k+1]*fx)*(1-fy)+(A[k+GW]*(1-fx)+A[k+GW+1]*fx)*fy;
+     if(a<.02){d[o]=d[o+1]=d[o+2]=255;d[o+3]=255;continue;}a*=.8+.45*ft[y*400+X];
+     const m=Math.min(1,(a-.02)*60),T=m*(.2+.8*(1-Math.exp(-1.5*a)));d[o]=255-T*227;d[o+1]=255-T*216;d[o+2]=255-T*176;d[o+3]=255;}}
+   lx.putImageData(im,0,0);x.globalCompositeOperation='source-over';x.drawImage(pc,0,0,400,300);x.globalCompositeOperation='multiply';x.drawImage(lay,0,0,400,300);x.globalCompositeOperation='source-over';};
+  // marks: flat-topped disks stamped along a path, like a nib laying down a stroke
+  const stamp=(gx,gy,rad,w,p)=>{j0=Math.max(0,Math.min(j0,gy-rad-1|0));j1=Math.min(GH-1,Math.max(j1,gy+rad+1|0));for(let j=Math.max(0,gy-rad-1|0);j<=Math.min(GH-1,gy+rad+1|0);j++)for(let i=Math.max(0,gx-rad-1|0);i<=Math.min(GW-1,gx+rad+1|0);i++){
+    const e=Math.max(0,Math.min(1,rad+.5-Math.hypot(i-gx,j-gy)));if(!e)continue;const k=j*GW+i;Wt[k]=Math.max(Wt[k],w*e);P[k]=Math.max(P[k],p*e);D[k]=Math.max(D[k],1.4*e);}};
+  const drop=(gx,gy,sz)=>stamp(gx,gy,1.6+sz*1.8,12,2.6);
+  const stroke=(g,gx,gy)=>{const a=(g()-.5)*1.2,L=26+g()*30,b=g()*TAU,am=3+g()*5;for(let u=0;u<=1;u+=.02){const t=(u-.5)*L,w=Math.sin(u*Math.PI*1.5+b)*am;
+    stamp(gx+Math.cos(a)*t-Math.sin(a)*w,gy+Math.sin(a)*t+Math.cos(a)*w,.6+.8*Math.sin(u*Math.PI),9,2.2);}};
+  const kr=rng(919),ar=rng(523);let last=-1e9,auto=1.2,autoN=0,fade=0;
+  const spot=g=>[30+g()*(GW-60),20+g()*(GH-62)];
+  const settle=n=>{for(let i=0;i<n;i++)step();render();};
+  const user=(gx,gy)=>{last=performance.now();fade=0;drop(gx,gy,.9+kr()*.6);if(!card.live)settle(420);};
+  c.addEventListener('pointerdown',e=>{const [X,Y]=ptr(st,e);if(Y>300*.84)return;user(X/2,Y/2);});
+  st.querySelector('[data-a="drop"]').addEventListener('click',()=>{const [gx,gy]=spot(kr);user(gx,gy);});
+  st.querySelector('[data-a="reset"]').addEventListener('click',()=>{last=performance.now();Wt.fill(0);P.fill(0);D.fill(0);fade=0;render();});
+  // the opening sheet: a pen stroke and two drops, already bled and dry
+  stroke(rng(41),70,52);drop(150,58,1.1);drop(118,104,.6);settle(560);autoN=3;
+  return (t,dt)=>{if(performance.now()-last>8000){
+    if(fade>0){fade-=dt;const k=Math.pow(.02,dt/1.4);for(let i=0;i<N;i++){D[i]*=k;P[i]*=k;Wt[i]*=k;}if(fade<=0){Wt.fill(0);P.fill(0);D.fill(0);autoN=0;auto=.6;}}
+    else{auto-=dt;if(auto<=0){if(autoN>=7){fade=1.6;}else{const [gx,gy]=spot(ar);if(autoN%2)stroke(ar,gx,gy);else drop(gx,gy,.5+ar()*.7);autoN++;auto=4.2;}}}}
+   const n=Math.max(1,Math.min(4,Math.round(dt*220)));for(let i=0;i<n;i++)step();render();};}},
+{name:'Animated stipple shading',look:'A curved form shaded only with ink dots on paper, its tone shifting smoothly as a light circles it. In stipple mode the dots sit at fixed, evenly spaced positions and switch on and off as an area darkens; in halftone mode they sit on a fixed rotated grid and swell and shrink. The background carries a light, even tone of sparse dots so the lit side of the form reads as bare paper against it, and a thin dense rim marks the silhouette. The marks never wander, so only the shading moves.',build:'Precompute sample points once: a blue-noise set by progressive Poisson-disk dart throwing (coarse radius first, each finer pass adding points and a higher rank), and a rotated square grid for halftone. For each sample store its surface normal or ground position from one ray-marched pass of a distance field. Each frame light every sample with a moving light (Lambert with soft self and ground shadows, a weak fill from the viewer, a darker rim where the normal turns away from the viewer, and a light flat tone on the ground) and draw stipple dots whose rank is below the darkness, or halftone dots with radius from √darkness',added:'2026-11-27',d:'Tone drawn only with ink dots that stay put: they switch on or swell as a light moves around the form. Choose stipple or halftone.',use:'Animated editorial illustration, print-inspired product scenes, stylized loading art, science and explainer spots',how:'Canvas: fixed blue-noise points and a rotated grid, each with a normal from a ray-marched torus; dots switch on by rank or scale with tone as the light orbits',tags:['Canvas','JS'],try:true,
+ ctx:'The dots never move, so the animation is pure tonal change: in stipple mode a fixed blue-noise point set switches on progressively by rank, so darkening adds dots evenly instead of flickering random ones; in halftone mode a fixed rotated grid of dots grows and shrinks. That separates it from a still stipple or a still multi-ink halftone, from an ordered-dither transition between two images, and from particle effects where marks travel. One ink on paper, a real light direction, a cast shadow, a silhouette rim and a sparse ground tone keep it reading as a lit form even when the light is behind it.',
+ params:'stipple points 8,000-20,000 at a minimum spacing of 0.5-0.7% of frame width, ranked in 4-6 passes; stipple dot radius fixed at 0.3% of width; halftone grid 1.2-2% of width at 45°, dot radius up to 0.64 × spacing so dots never fully merge; ground tone 6-10%; rim width about a third of the silhouette falloff; light orbit 8-16 s per turn',
+ still:'The form lit from the upper left in stipple mode, with a full range of tone and its shadow on the ground. The mode buttons still redraw it.',
+ limits:'Shading is computed per sample, so fine surface detail smaller than the dot spacing disappears. Self-shadowing is left out, and a fixed point set can’t follow a form that moves or deforms without resampling. Very dense stipple at large sizes costs more per frame.',
+ init(st,card){const s=DPR(),[c,x]=cv(st,400,300,s),r=rng(613);
+  st.insertAdjacentHTML('beforeend','<div class="pc sys-controls" role="group" aria-label="Shading mode"><span class="sys-controls__readout">Mode</span><button type="button" class="sys-controls__btn" aria-pressed="true" data-m="0">Stipple</button><button type="button" class="sys-controls__btn" aria-pressed="false" data-m="1">Halftone</button></div>');
+  const btns=[...st.querySelectorAll('[data-m]')];
+  // scene: an orthographic camera tilted down at a torus resting above a ground plane
+  const RT=1,rt=.4,TA=.42,TB=.5,cA=Math.cos(TA),sA=Math.sin(TA),cB=Math.cos(TB),sB=Math.sin(TB),HF=RT*Math.sin(TA)+rt+.03,SC=90,SY=122;
+  const CT=.5,fw=[0,-Math.sin(CT),-Math.cos(CT)],upv=[0,Math.cos(CT),-Math.sin(CT)];
+  const sdf=(px,py,pz)=>{const x1=cB*px-sB*pz,z1=sB*px+cB*pz,y2=cA*py+sA*z1,z2=-sA*py+cA*z1,q=Math.hypot(x1,z2)-RT;return Math.hypot(q,y2)-rt;};
+  const probe=(sx,sy)=>{const X=(sx-200)/SC,Y=-(sy-SY)/SC,o=[X+upv[0]*Y-fw[0]*4,upv[1]*Y-fw[1]*4,upv[2]*Y-fw[2]*4];let t=0;
+   for(let i=0;i<70;i++){const px=o[0]+fw[0]*t,py=o[1]+fw[1]*t,pz=o[2]+fw[2]*t,d=sdf(px,py,pz);if(d<.002){const e=.002;
+     const nx=sdf(px+e,py,pz)-sdf(px-e,py,pz),ny=sdf(px,py+e,pz)-sdf(px,py-e,pz),nzv=sdf(px,py,pz+e)-sdf(px,py,pz-e),l=Math.hypot(nx,ny,nzv);return [1,nx/l,ny/l,nzv/l,px,py,pz];}t+=d;if(t>9)break;}
+   const tf=(-HF-o[1])/fw[1];return [2,o[0]+fw[0]*tf,o[2]+fw[2]*tf,0];};
+  const pack=pts=>{const n=pts.length,S={n,x:new Float32Array(n),y:new Float32Array(n),k:new Uint8Array(n),a:new Float32Array(n),b:new Float32Array(n),c:new Float32Array(n),rank:new Float32Array(n),dk:new Float32Array(n),rim:new Float32Array(n),fill:new Float32Array(n),wx:new Float32Array(n),wy:new Float32Array(n),wz:new Float32Array(n)};
+   pts.forEach((p,i)=>{S.x[i]=p[0];S.y[i]=p[1];S.rank[i]=p[2]||0;const q=probe(p[0],p[1]);S.k[i]=q[0];S.a[i]=q[1];S.b[i]=q[2];S.c[i]=q[3];if(q[0]===1){const v=Math.abs(q[1]*fw[0]+q[2]*fw[1]+q[3]*fw[2]);const edge=[[3.2,0],[-3.2,0],[0,3.2],[0,-3.2]].some(([ex,ey])=>probe(p[0]+ex,p[1]+ey)[0]===2);S.rim[i]=Math.max(edge?.92:0,.6*Math.max(0,1-v/.42)**1.5);S.fill[i]=.2*v;S.wx[i]=q[4]+q[1]*.01;S.wy[i]=q[5]+q[2]*.01;S.wz[i]=q[6]+q[3]*.01;}});return S;};
+  // stipple: progressive Poisson-disk points, each pass finer; a point's rank is its pass, so darker areas add dots evenly
+  const RAD=[8,5.6,4,3,2.25],CS=2.25,GX=Math.ceil(400/CS),GY=Math.ceil(300/CS),grid=Array.from({length:GX*GY},()=>[]),pts=[];
+  RAD.forEach((rd,li)=>{const tries=Math.round(5*120000/(rd*rd)),rc=Math.ceil(rd/CS);
+   for(let tI=0;tI<tries;tI++){const px=r()*400,py=r()*300,gi=px/CS|0,gj=py/CS|0;let ok=true;
+    for(let j=Math.max(0,gj-rc);j<=Math.min(GY-1,gj+rc)&&ok;j++)for(let i=Math.max(0,gi-rc);i<=Math.min(GX-1,gi+rc)&&ok;i++)for(const p of grid[j*GX+i]){if((p[0]-px)**2+(p[1]-py)**2<rd*rd){ok=false;break;}}
+    if(ok){const p=[px,py,(li+r())/RAD.length];pts.push(p);grid[gj*GX+gi].push(p);}}});
+  pts.forEach((p,i)=>{p[2]=(i+.5)/pts.length;});   // rank by order of arrival, so coverage grows in step with darkness
+  const ST=pack(pts);
+  // halftone: a fixed grid turned 45 degrees
+  const SP=6.2,hp=[];for(let u=-260;u<260;u+=SP)for(let v=-260;v<260;v+=SP){const px=200+(u-v)*.7071,py=150+(u+v)*.7071;if(px>-4&&px<404&&py>-4&&py<304)hp.push([px,py]);}
+  const HT=pack(hp);
+  let mode=0,ph=3.5,last=-1e9,flip=7;const Lv=[0,0,0];
+  // soft shadow: march from a point toward the light through the distance field
+  const shadow=(gx,gy,gz,lx,ly,lz)=>{let sh=1,t=.04;for(let k=0;k<16;k++){const d=sdf(gx+lx*t,gy+ly*t,gz+lz*t);if(d<.003)return 0;sh=Math.min(sh,5*d/t);t+=Math.max(.02,d);if(t>4)break;}return Math.max(0,Math.min(1,sh));};
+  const tone=S=>{const lx=Lv[0],ly=Lv[1],lz=Lv[2],scx=-lx*HF/ly,scz=-lz*HF/ly,bound=(RT+rt+.4)/ly;
+   for(let i=0;i<S.n;i++){let dk;if(S.k[i]===1){let l=S.a[i]*lx+S.b[i]*ly+S.c[i]*lz;if(l>0)l*=shadow(S.wx[i],S.wy[i],S.wz[i],lx,ly,lz);else l=0;l=Math.min(1,l+S.fill[i]);dk=Math.max(S.rim[i]*.95,Math.pow(1-l,1.5)*1.02-.04);}
+    else{const gx=S.a[i],gz=S.b[i],sh=Math.hypot(gx-scx,gz-scz)<bound?shadow(gx,-HF,gz,lx,ly,lz):1;
+     const fade=Math.min(1,Math.max(0,S.y[i]/260));dk=.075+.42*(1-sh)*(.7+.3*fade);}
+    S.dk[i]=Math.max(0,Math.min(1,dk));}};
+  const draw=()=>{const a=ph,lx=Math.cos(a)*.82,lz=Math.sin(a)*.82,ly=.7,l=Math.hypot(lx,ly,lz);Lv[0]=lx/l;Lv[1]=ly/l;Lv[2]=lz/l;
+   x.fillStyle='#F3EEE4';x.fillRect(0,0,400,300);x.fillStyle='#1E2338';x.beginPath();
+   if(mode===0){tone(ST);const R0=1.4;for(let i=0;i<ST.n;i++)if(ST.dk[i]>ST.rank[i]){const px=ST.x[i],py=ST.y[i];x.moveTo(px+R0,py);x.arc(px,py,R0,0,TAU);}}
+   else{tone(HT);for(let i=0;i<HT.n;i++){const rr=Math.sqrt(HT.dk[i])*SP*.64;if(rr<.15)continue;const px=HT.x[i],py=HT.y[i];x.moveTo(px+rr,py);x.arc(px,py,rr,0,TAU);}}
+   x.fill();};
+  const setM=m=>{mode=m;btns.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.m===m)));};
+  btns.forEach(b=>b.addEventListener('click',()=>{last=performance.now();setM(+b.dataset.m);if(!card.live)draw();}));
+  draw();
+  return (t,dt)=>{ph+=dt*.45;if(performance.now()-last>9000){flip-=dt;if(flip<=0){flip=7;setM(mode?0:1);}}draw();};}},
 ]},
 {t:'Play and spectacle',items:[
 {name:'Confetti burst',look:'Paper bits that flip, flutter and drift down.',d:'Paper bits that flip, flutter and drift down. Tap to fire another.',use:'Success moments, milestones, sign-up complete',how:'Canvas particles with drag, sway and a fake 3D flip from scaling',tags:['Canvas'],try:true,
@@ -3420,7 +4292,8 @@ q.addEventListener('input',()=>{apply();url();});
 
 // The copied text is about the style, never the example's subject: a specimen whose card text names its subject (a bird, a fish)
 // or a demo step ("Tap to…") carries look: and build: lines written for any subject, and its ctx is written the same way.
-// Copy a style as AI context: name, look, use, how it's built, what sets it apart (ctx, where a specimen has one), technique. Read from the card so new specimens get it too.
+// Copy a style as AI context: name, look, use, how it's built, what sets it apart (ctx), and where a specimen has them, the parameters
+// that control it (params), its reduced-motion still (still) and its limits (limits); then technique. Read from the card so new specimens get it too.
 const plain=el=>el?el.textContent.replace(/\s+/g,' ').trim():'';
 function contextFor(c){const el=c.el,dd=el.querySelectorAll('dd'),grp=el.closest('.group'),sec=el.closest('.sec');
   return [`Visual style: ${plain(el.querySelector('.sys-card__title'))}`,
@@ -3429,6 +4302,9 @@ function contextFor(c){const el=c.el,dd=el.querySelectorAll('dd'),grp=el.closest
     `Use for: ${plain(dd[0])}`,
     `How to build it: ${c.it.build||plain(dd[1])}`,
     c.it.ctx?`What sets it apart: ${c.it.ctx}`:'',
+    c.it.params?`Parameters: ${c.it.params}`:'',
+    c.it.still?`Reduced motion: ${c.it.still}`:'',
+    c.it.limits?`Limitations: ${c.it.limits}`:'',
     `Technique: ${c.it.tags.join(', ')}${c.it.try?' (interactive)':''}`,
     'Draw it in code (SVG, CSS, canvas or WebGL), with no image files.'].filter(Boolean).join('\n');}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){
