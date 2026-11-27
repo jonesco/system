@@ -400,7 +400,7 @@ textarea.sys-input { height: auto; min-height: 112px; padding: 10px 12px; line-h
 
 /* ---------- Back to top (3.3.0): a floating pill that returns to the top of a long page ----------
    <a class="sys-to-top" href="#top"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M1.5 6 6 1.5 10.5 6"/></svg>Top</a>
-   Black with white caps and a white stroke, so it shows on white, newsprint and black alike. Fixed bottom right,
+   Black with white caps and a white stroke, so it shows on white, newsprint and black alike. Fixed bottom right (bottom center on phones, 3.8.0),
    clear of the iPhone toolbar. Hidden until a script adds .is-shown (once the page's opening block is out of view). */
 .sys-to-top { position: fixed; z-index: 20; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 16px 0 14px; border: 1.5px solid var(--paper); border-radius: 999px;
@@ -414,6 +414,11 @@ textarea.sys-input { height: auto; min-height: 112px; padding: 10px 12px; line-h
 .sys-to-top:hover { color: var(--highlight); }
 .sys-to-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .sys-to-top { transition: none; } }
+/* 3.8.0: centered on phones, where bottom right sits under the thumb and crowds content at the edge.
+   Pinned to both sides with auto margins, so the show/hide transform stays untouched. */
+@media (max-width: 640px) {
+  .sys-to-top { left: env(safe-area-inset-left, 0px); right: env(safe-area-inset-right, 0px); width: max-content; margin-inline: auto; }
+}
 /* 3.3.1: the title it sends focus to (tabindex="-1") takes focus without a ring; Safari drew one around the heading */
 [tabindex="-1"]:focus { outline: none; }
 
