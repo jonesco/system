@@ -37,6 +37,7 @@
   --cream: var(--newsprint);   /* deprecated alias (until 1.3.0 this was #fdf8dc); use --newsprint */
   --accent: #e4148c;       /* magenta by default; a site may set its own */
   --highlight: #ffe500;    /* yellow: tags, hover on black, text selection */
+  --green: #00a651;        /* process green (cyan + yellow). Not for status or data; a site may use it as its --accent. Black type on it passes, white only for large type */
   --muted: #555;
   --gray: #f2f2f2;
   --line-dark: #333;       /* divider between two black blocks */
