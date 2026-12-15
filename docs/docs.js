@@ -10,6 +10,7 @@ const NAV = [
   ]],
   ["Foundations", [
     ["foundations/logo", "Logo"],
+    ["foundations/responsive-logo", "Responsive logo"],
     ["foundations/color", "Color"],
     ["foundations/type", "Typography"],
     ["foundations/layout", "Layout & spacing"],

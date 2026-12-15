@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="../icons/jonesco-system.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="96x96" href="../icons/favicon-96.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="../icons/apple-touch-icon.png">
+  <link rel="manifest" href="../manifest.webmanifest">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <title>Responsive logo · Jonesco.design</title>
+  <link rel="stylesheet" href="../system.css">
+  <link rel="stylesheet" href="../patterns.css">
+  <link rel="stylesheet" href="../docs/docs.css">
+  <style>
+    .rl { display: flex; flex-direction: column; padding: 16px 24px 20px; background: var(--paper); }
+    .rl.on-black { background: var(--ink); color: var(--paper); }
+    .rl .sys-toggle { align-self: flex-end; }
+    .rl-stage { position: relative; flex: 1; min-height: 300px; }
+    .rl-stage img { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: none; opacity: 0; pointer-events: none; transition: opacity .3s; }
+    .rl-stage img.is-on { opacity: 1; }
+    .rl-ticks { position: relative; height: 34px; font-size: 12px; color: var(--muted); }
+    .rl-ticks span { position: absolute; top: 0; padding: 8px 0 0 6px; border-left: 1px solid currentColor; white-space: nowrap; }
+    .rl-read { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--muted); }
+    .rl-read dt { font-size: 12px; color: var(--muted); }
+    .rl-read dd { margin: 0; font-size: 18px; line-height: 1.3; min-height: 2.6em; }
+    #specs { scroll-margin-top: calc(var(--hdr) + 16px); }
+    .rl-more { display: none; margin-top: 12px; padding: 10px; text-align: center; }
+    .rl-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 32px 40px; }
+    .rl-row figure { margin: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+    .rl-row img { display: block; max-width: 100%; }
+    .rl-row figcaption { font-size: 14px; color: var(--muted); }
+    .rl-get { white-space: nowrap; }
+    .rl-get button { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
+    @media (max-width: 640px) {
+      .rl { min-height: var(--rl-fill); box-sizing: border-box; padding: 8px 12px 12px; }
+      .rl-stage { min-height: 160px; }
+      .rl-ticks { height: 50px; font-size: 11px; }
+      .rl-ticks span { padding-left: 4px; }
+      .rl-ticks span:nth-child(even) { padding-top: 24px; }
+      .rl-more { display: block; }
+    }
+    @media (prefers-reduced-motion: reduce) { .rl-stage img { transition: none; } }
+  </style>
+</head>
+<body data-root="../" data-page="foundations/responsive-logo">
+<main class="docs-main">
+<h1>Responsive logo</h1>
+<p class="lead">JONES© sheds detail as it shrinks: the small ©, then letters, then a container for the smallest spaces.</p>
+
+<div class="demo" data-nocode id="rl">
+  <div class="rl">
+    <button class="sys-toggle" id="rl-dark" type="button" role="switch" aria-checked="false"><span class="sys-toggle__track" aria-hidden="true"></span>Black ground</button>
+    <div class="rl-stage" id="rl-stage"></div>
+    <input type="range" class="sys-slider" id="rl-size" min="0" max="1000" value="0" aria-label="Logo size, from full logo to favicon">
+    <div class="rl-ticks" id="rl-ticks" aria-hidden="true"></div>
+    <dl class="rl-read">
+      <div><dt>Width</dt><dd id="rl-px"></dd></div>
+      <div><dt>Version</dt><dd id="rl-name"></dd></div>
+      <div><dt>Used for</dt><dd id="rl-use"></dd></div>
+    </dl>
+    <a class="rl-more" id="rl-more" href="#specs">See specs &darr;</a>
+  </div>
+</div>
+
+<h2 id="specs">At minimum size</h2>
+<div class="demo" data-nocode><div class="demo-stage"><div class="rl-row" id="rl-row"></div></div></div>
+
+<h2>Usage</h2>
+<table id="rl-table"><tr><th>Version</th><th>Minimum</th><th>Where</th><th>Files</th></tr></table>
+
+<h2>Stipulations</h2>
+<ul>
+<li><b>Only remove, never redraw.</b> Every version is the <a href="logo.html">logo</a> artwork as drawn. Spacing and weight don’t change between versions.</li>
+<li><b>The small © appears on the full logo only.</b></li>
+<li><b>Step down in order:</b> Full, Standard, Short, Mark, App icon, Favicon.</li>
+<li><b>Containers:</b> the app icon has rounded corners; the favicon is square. These are the only two places the logo sits in a box.</li>
+<li><b>Submitting an app:</b> send the square version. The store rounds the corners itself.</li>
+</ul>
+</main>
+<script src="../docs/docs.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById("rl" + (id ? "-" + id : ""));
+  // name, file, width over height, width where it takes over on the slider, share of the slider, minimum (label, height), where
+  const V = [
+    { name: "Full", file: "../logos/jonesco", ratio: 3.472, from: 322, share: 1, min: "24px tall", h: 24, use: "Packaging", where: "Signs, packaging, hero placements, large print" },
+    { name: "Standard", file: "../logos/responsive/jonesco-standard", ratio: 3.472, from: 275, share: .4, min: "24px tall", h: 24, use: "Website header", where: "Site headers, documents, invoices" },
+    { name: "Short", file: "../logos/responsive/jonesco-short", ratio: 2.409, from: 128, share: 1, min: "20px tall", h: 20, use: "Social post", where: "Narrow headers, social posts, small print" },
+    { name: "Mark", file: "../logos/responsive/jonesco-mark", ratio: 1.346, from: 48, share: 1, min: "16px tall", h: 16, use: "Watermark", where: "Watermarks, stamps, merch" },
+    { name: "App icon", file: "../logos/responsive/jonesco-app-icon", ratio: 1, from: 32, share: 1, min: "32px", h: 32, use: "App icon", where: "App and home-screen icons, avatars" },
+    { name: "Favicon", file: "../logos/responsive/jonesco-favicon", ratio: 1, from: 16, share: 1, min: "16px", h: 16, use: "Favicon", where: "Browser tabs, tiny interface marks" },
+  ];
+  const total = V.reduce((a, v) => a + v.share, 0);
+  const start = (i) => V.slice(0, i).reduce((a, v) => a + v.share, 0) / total;
+  let dark = false;
+  const src = (v, color) => `${v.file}-${color}.svg`;
+
+  function at(u) {
+    const max = Math.min(480, $("stage").clientWidth);
+    let i = V.length - 1;
+    while (i && u < start(i)) i--;
+    // The first four only lose letters: letter height shrinks at one even rate across them.
+    if (i < 4) {
+      const top = max / V[0].ratio, bottom = V[3].from / V[3].ratio;
+      return { i, px: Math.round(top * Math.pow(bottom / top, u / start(4)) * V[i].ratio) };
+    }
+    const t = (u - start(i)) * total / V[i].share, from = V[i - 1].from - 1;
+    return { i, px: Math.round(from * Math.pow(V[i].from / from, t)) };
+  }
+
+  function update() {
+    const { i, px } = at($("size").value / 1000);
+    [...$("stage").children].forEach((img, n) => { img.style.width = px + "px"; img.classList.toggle("is-on", n === i); });
+    $("px").textContent = px + "px";
+    $("name").textContent = V[i].name;
+    $("use").textContent = !i && px >= 420 ? "Storefront sign" : V[i].use;
+    $("size").setAttribute("aria-valuetext", `${px} pixels, ${V[i].name}`);
+  }
+
+  function paint() {
+    [...$("stage").children].forEach((img, n) => { img.src = src(V[n], dark ? "white" : "black"); });
+    $("").querySelector(".rl").classList.toggle("on-black", dark);
+  }
+
+  // On a phone the example fills the rest of the first screen.
+  function fill() { $("").style.setProperty("--rl-fill", innerHeight - ($("").getBoundingClientRect().top + scrollY) - 2 * $("").clientTop + "px"); }
+
+  async function png(v, color) {
+    const width = v.ratio === 1 ? 1024 : 2400, height = Math.round(width / v.ratio);
+    // Give the file the export size in place of any it carries.
+    const svg = (await (await fetch(src(v, color))).text()).replace(/<svg[^>]*>/, (tag) => tag.replace(/ (width|height)="[^"]*"/g, "").replace("<svg", `<svg width="${width}" height="${height}"`));
+    const img = new Image();
+    img.src = "data:image/svg+xml," + encodeURIComponent(svg);
+    await img.decode();
+    const c = document.createElement("canvas"); c.width = width; c.height = height;
+    c.getContext("2d").drawImage(img, 0, 0, width, height);
+    const a = document.createElement("a"); a.href = c.toDataURL(); a.download = src(v, color).split("/").pop().replace(".svg", ".png"); a.click();
+  }
+
+  $("stage").innerHTML = V.map(() => '<img alt="">').join("");
+  $("row").innerHTML = V.map((v) => `<figure><img src="${src(v, "black")}" alt="${v.name}" style="height:${v.h}px"><figcaption><b>${v.name}</b> · ${v.min}</figcaption></figure>`).join("");
+  $("table").insertAdjacentHTML("beforeend", V.map((v, n) => `<tr><td>${v.name}</td><td>${v.min}</td><td>${v.where}</td><td class="rl-get">${["black", "white"].map((c) => `${c === "black" ? "Black" : "White"}: <a href="${src(v, c)}" download>SVG</a> · <button type="button" data-png="${n}" data-color="${c}">PNG</button>`).join("<br>")}</td></tr>`).join(""));
+  $("ticks").innerHTML = V.map((v, i) => `<span style="left:${start(i) * 100}%">${v.name}</span>`).join("");
+
+  $("size").addEventListener("input", update);
+  $("dark").addEventListener("click", () => { dark = !dark; $("dark").setAttribute("aria-checked", dark); paint(); });
+  $("table").addEventListener("click", (e) => { const b = e.target.closest("[data-png]"); if (b) png(V[b.dataset.png], b.dataset.color); });
+  $("more").addEventListener("click", (e) => { e.preventDefault(); document.getElementById("specs").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); });
+  let wide = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; fill(); } update(); });
+  paint(); fill(); update();
+  document.fonts.ready.then(() => { fill(); update(); });
+})();
+</script>
+</body>
+</html>
