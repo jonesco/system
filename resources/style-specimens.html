@@ -857,7 +857,7 @@ body{font-size:16px}
 
 <footer class="sys-footer"><div class="sys-wrap">
   <nav class="links"><a href="../index.html">Jonesco.design</a><a href="#illustration">Illustration</a><a href="#motion">Motion</a></nav>
-  <p>Updated November 27, 2026. Motion follows your reduced-motion setting; the toggle overrides it for this page.</p>
+  <p>Updated December 18, 2026. Motion follows your reduced-motion setting. Use Animate to override it on this page.</p>
 </div></footer>
 
 
@@ -917,7 +917,7 @@ function glStageU(st,frag,w,h,names){if(!hasGL())return null;const c=document.cr
 const ptr=(st,e)=>{const b=st.getBoundingClientRect();return [(e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*300];};
 /* ================= Specimens ================= */
 // The newest batch. Specimens with this added date show a New tag and the New filter; set it to the next batch's date when adding more.
-const NEW_BATCH='2026-12-18',isNew=it=>it.added===NEW_BATCH;
+const NEW_BATCH='2026-12-18-b',isNew=it=>(it.batch||it.added)===NEW_BATCH;
 const G=[
 {key:'illustration',title:'Illustration',intro:'Pictures and surfaces. A few drift gently when motion is on, but the look is the point.',secs:[
 {t:'Vector and graphic',items:[
@@ -4514,6 +4514,314 @@ add('Effects and simulation','Caustics','Rippling light collects in thin, drifti
  }
  draw();let wait=0;return (_,dt)=>{wait+=dt;if(wait>=.05){t+=wait*.68;wait=0;draw()}};
 },{still:'Freeze the light field at one wave phase.'});
+
+// Second December 18 batch. Keep the added date independent of the New filter.
+const latest=(...args)=>{args[7]={...args[7],batch:'2026-12-18-b'};add(...args)};
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+const paper=color=>`<rect width="400" height="300" fill="${color}"/>`;
+const period='Period and revival',data='Data and information',camera='Camera and editing',effects='Effects and simulation';
+latest(graphic,'X-ray illustration','The outer case stays visible as light passes through to the speaker, batteries and circuit board.','Product internals, diagnostic views','Translucent SVG layers with overlapping luminous contours',['SVG'],
+ paper('#031834')+`<g transform="rotate(-11 200 150)" stroke="#8be8ff" stroke-width="1.5" fill="#57ccff" fill-opacity=".11">
+ <path d="M143 94L62 18M146 90L65 15M81 30L85 26M115 61L120 56" stroke-width="2"/>
+ <rect x="65" y="79" width="270" height="159" rx="19"/><rect x="71" y="85" width="258" height="147" rx="14"/>
+ <rect x="251" y="66" width="41" height="13" rx="4"/>${repeat(9,i=>`<path d="M${255+i*4} 66v13"/>`)}
+ <rect x="84" y="96" width="231" height="125" rx="8"/>
+ ${[95,303].map(a=>[106,211].map(b=>`<circle cx="${a}" cy="${b}" r="5"/><path d="M${a-3} ${b}h6"/>`).join('')).join('')}
+ ${[55,51,45,28,23,16,6].map(r=>`<circle cx="153" cy="159" r="${r}"/>`).join('')}
+ <g opacity=".65">${repeat(13,i=>`<path d="M104 ${123+i*6}h98"/>`)}</g>
+ <rect x="217" y="106" width="76" height="51"/><rect x="239" y="117" width="30" height="28"/>
+ ${repeat(5,i=>`<path d="M222 ${120+i*5}h17m30 0h17"/>`)}
+ ${repeat(2,i=>`<g transform="translate(217 ${165+i*24})"><rect width="73" height="20" rx="4"/><path d="M6 0v20M65 0v20M73 6h4v8h-4M12 10h8m-4 -4v8"/></g>`)}
+ <path d="M207 147h7v-38h12m-13 64v37h83v-63h-9" fill="none" stroke="#fff"/>
+ </g>`,{look:'Preserve the entire translucent exterior. Accumulate brightness where dense internal components overlap, using pale cyan against deep blue.'});
+latest('Print and texture','Enamel pin','Raised gold dividers catch the light around pools of glossy colored enamel.','Collectibles, badges, merchandise','SVG metallic gradients and inset highlights',['SVG'],
+ paper('#254642')+`<defs><linearGradient id="pinGold" x2=".75" y2="1"><stop stop-color="#ac6520"/><stop offset=".24" stop-color="#fff5b4"/><stop offset=".44" stop-color="#cd8831"/><stop offset=".61" stop-color="#fff1a1"/><stop offset=".86" stop-color="#bc7529"/><stop offset="1" stop-color="#ffda79"/></linearGradient>
+ <path id="pinBone" d="M148 206Q92 200 101 137C79 1 321 1 299 137Q308 200 252 206L248 237Q200 263 152 237Z"/></defs>
+ <g transform="rotate(9 200 150)" stroke-linejoin="round">
+ <use href="#pinBone" transform="translate(3 9)" stroke="#152b2b" stroke-width="17"/>
+ <g stroke="url(#pinGold)" stroke-width="9" fill="#22213c">
+ <use href="#pinBone" fill="#fff0ce" stroke-width="13"/>
+ <path d="M123 136Q134 108 177 128Q201 165 164 179Q119 184 123 136ZM277 136Q266 108 223 128Q199 165 236 179Q281 184 277 136Z"/>
+ <path d="M200 167L185 194H215Z" stroke-width="5"/><path d="M175 218V245M200 218V248M225 218V245" fill="none" stroke-width="7"/>
+ <path d="M200 62L208 82L229 88L208 95L200 115L192 95L171 88L192 82Z" fill="#ee503b" stroke-width="5"/></g>
+ <path d="M119 105Q129 70 167 64M135 148L149 136M226 149L240 137" fill="none" stroke="white" stroke-width="7" opacity=".62" stroke-linecap="round"/></g>`);
+latest(period,'Streamline Moderne','A rounded locomotive nose sweeps into long horizontal bands of chrome and color.','Travel posters, transport, industrial graphics','SVG tangent curves, speed lines and stepped chrome bands',['SVG'],
+ paper('#f3e1bc')+`<circle cx="269" cy="131" r="100" fill="#e98947"/>
+ <path fill="#337073" d="M0 133L84 74L156 132L210 92L340 169L400 121V300H0Z"/>
+ <g transform="rotate(-7 200 160)"><path fill="#172f38" d="M-30 244H420V254H-30ZM-30 263H420V266H-30Z"/>
+ ${repeat(5,i=>`<circle cx="${36+i*60}" cy="215" r="28" fill="#172f38" stroke="#f3e1bc" stroke-width="4"/><circle cx="${36+i*60}" cy="215" r="8" fill="#f3e1bc"/>`)}
+ <path d="M-30 79H184Q226 79 246 111C333 111 373 160 373 218H-30Z" fill="#172f38"/>
+ <path d="M-30 91H186Q207 91 220 106H-30Z" fill="#f3e1bc"/>
+ <path d="M-30 122H245Q336 122 361 194H-30Z" fill="#cb3b24"/>
+ ${repeat(3,i=>`<path d="M-30 ${145+i*12}H267Q308 ${145+i*12} 318 ${166+i*10}" fill="none" stroke="#f4deaf" stroke-width="5"/>`)}
+ <path d="M-30 202H367" stroke="#f3e1bc" stroke-width="5"/><circle cx="326" cy="154" r="17" fill="#172f38"/><circle cx="326" cy="154" r="11" fill="#fff4c8"/></g>`,
+ {look:'Use aerodynamic profiles, rounded leading edges and continuous horizontal speed lines in a restrained industrial palette.'});
+latest(period,'Googie','An upswept roadside sign pairs a boomerang silhouette with an atomic starburst.','Hospitality, signage, retro identities','SVG angled lettering, tapered pylons and starbursts',['SVG'],
+ paper('#83d7cf')+`<circle cx="286" cy="68" r="46" fill="#ffe4a0"/><path d="M0 229L75 197L165 250L323 188L400 213V300H0Z" fill="#33828a"/>
+ <path d="M126 300L166 115H177L146 300M249 300L211 115H222L272 300" fill="#203047"/>
+ <path d="M31 66L364 111L309 205L91 185Z" fill="#203047" stroke="#fff1c3" stroke-width="6"/>
+ <path d="M28 55L125 181L379 71L123 211Z" fill="#fb5448"/>
+ <g font-family="sans-serif" font-weight="900" text-anchor="middle"><text x="201" y="151" font-size="52" letter-spacing="2" fill="#fff6d7" transform="rotate(3 201 151)">MOTEL</text>
+ <rect x="140" y="207" width="125" height="32" fill="#fff1c3"/><text x="203" y="230" fill="#bb392a" font-size="17" letter-spacing="3">VACANCY</text></g>
+ <g transform="translate(286 68)">${repeat(6,i=>`<path transform="rotate(${i*30})" d="M0 -58L3 0L0 58L-3 0Z" fill="#203047"/>`)}<circle r="12" fill="#fb5448"/></g>`);
+latest('Print and texture','Scratchboard','Fine tapered scratches pull a raven out of a solid black surface.','Wildlife portraits, book covers, dramatic spot art','Seeded Canvas strokes clipped to hand-drawn contours',['Canvas'],st=>{
+ const [,x]=cv(st),r=rng(63);
+ rect(x,0,0,400,300,'#101315');
+ const cut=(d,col,w)=>{x.strokeStyle=col;x.lineWidth=w;x.stroke(new Path2D(d))};
+ const bone='#f6eedb',head='M38 303Q99 223 96 135C80 26 235 7 261 99L258 147Q232 165 285 253L335 303';
+ x.save();x.clip(new Path2D(head));
+ for(let i=0;i<3200;i++){
+  const a=75+r()*220,b=30+r()*266,light=.55+.45*Math.cos((a-118)*.047+b*.024);
+  if(r()>light*.82||Math.hypot(a-219,b-107)<25)continue;
+  const dx=b<105?15:(a-186)*.16,dy=b<105?(a-186)*.11:13+r()*28;
+  x.fillStyle=r()<.75?bone:'#819497';x.beginPath();x.moveTo(a,b);x.quadraticCurveTo(a+dx*.25-3,b+dy*.55,a+dx,b+dy);x.lineTo(a+1.3,b);x.fill();
+ }
+ x.restore();cut(head,bone,2);
+ cut('M245 96Q362 100 371 162Q346 142 254 150L242 141M255 128Q338 121 369 159',bone,2);
+ for(let i=0;i<28;i++)cut(`M${256+r()*24} ${101+r()*22} Q338 ${106+r()*24} 363 151`,bone,.55);
+ disk(x,218,108,18,bone);disk(x,218,108,15,'#101315');disk(x,218,108,9,bone);disk(x,220,108,6,'black');disk(x,223,104,2.8,'white');
+},{look:'Start with a solid ink-black ground. Carve thin ivory marks along the form, increasing their density in the highlights and retaining broad untouched shadows.'});
+latest('Interface surfaces','HUD / FUI','A central reticle, calibrated scales and telemetry share one instrument plane.','Instrument displays, science fiction, simulation','SVG radial ticks, vector symbology and monospaced numerals',['SVG'],
+ paper('#0b2026')+`<g stroke="#60e0c4" fill="none" transform="translate(200 150)">
+ ${repeat(60,i=>`<path transform="rotate(${i*6})" d="M0 -114v${i%5?4:12}" opacity="${i%5?.5:1}"/>`)}
+ <circle r="96" stroke-dasharray="120 31"/><circle r="72" opacity=".4"/><circle r="23" stroke-dasharray="28 8"/>
+ <path d="M-162 0h74m176 0h74M0 -54v34M0 20v34M-47 0h94"/>
+ ${repeat(9,i=>`<path d="M-172 ${i*18-72}h${i%2?8:17}M172 ${i*18-72}h-${i%2?8:17}"/>`)}
+ <path stroke="#ffaf51" stroke-width="3" d="M25 -55h-9v9m24 -9h9v9M16 -31v9h9m24 -9v9h-9"/><circle cx="32" cy="-38" r="3" fill="#ffaf51"/></g>
+ <g font-family="monospace" font-size="13" fill="#83f4d9"><text x="23" y="33">TRK 07</text><text x="323" y="33">035°</text><text x="23" y="277">RNG 4.2</text><text x="305" y="277">ALT 920</text></g>`);
+latest(graphic,'Orthographic projection','Front, top and right views align to show exact proportions without perspective.','Product specs, fabrication, reference sheets','SVG elevations on common projection lines',['SVG'],
+ paper('#e4e7dc')+`<g fill="none" stroke="#82968a" stroke-dasharray="4 4"><path d="M48 28V264M232 28V264M35 157H359M35 246H359M94 28V260M176 28V260M35 131H359"/></g>
+ <g stroke="#182f34" fill="#fcf6da" stroke-width="2.5" stroke-linejoin="round">
+ <rect x="48" y="68" width="184" height="50" rx="6"/><path d="M94 68V34H176V68Z"/><rect x="109" y="78" width="52" height="32"/>
+ <circle cx="75" cy="92" r="14"/><circle cx="204" cy="92" r="17"/><circle cx="204" cy="92" r="9"/>
+ <rect x="48" y="157" width="184" height="89" rx="6"/><path d="M48 178H232M48 234H232M102 157L109 131H161L168 157Z"/>
+ <rect x="61" y="150" width="28" height="7"/><rect x="187" y="147" width="34" height="10"/>
+ <rect x="298" y="157" width="50" height="89" rx="5"/><path d="M307 157V131H339V157M298 178H348M298 234H348M264 160H298V242H264Z"/>
+ ${repeat(5,i=>`<path d="M${268+i*5} 161v80" stroke-width="1"/>`)}
+ ${[41,35,26,18].map(r=>`<circle cx="135" cy="201" r="${r}"/>`).join('')}</g>
+ <g font-family="monospace" fill="#182f34" font-size="12"><text x="48" y="53">TOP</text><text x="48" y="272">FRONT</text><text x="299" y="272">RIGHT</text></g>`);
+
+const ease=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)};
+const poly=(x,pts,col)=>{x.fillStyle=col;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill()};
+latest(camera,'Multiplane animation','Distant hills drift slowly while nearby pines race past the camera.','Side-scrolling landscapes, establishing shots','Four repeating canvas planes with independent translation rates',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#ffc391');disk(x,278,83,49,'#fff2ca');
+ ['#d87f68','#955470','#463857','#182f40'].forEach((col,i)=>{
+  const speed=[6,16,39,94][i],w=[165,130,72,102][i];
+  for(let j=-1;j<400/w+2;j++){
+   const a=j*w-t*speed%w,b=144+47*i,h=[77,63,65,139][i];
+   if(i<2)poly(x,[[a-w,b+12],[a+w*.32,b-h],[a+w*.52,b-h*.73],[a+w*.7,b-h*.82],[a+w*1.35,b],[a+w*1.35,301],[a-w,301]],col);
+   else{
+    rect(x,a,b-11,w+1,310-b,col);
+    for(const [off,k] of [[0,1],[.45,.64],[.8,.47]]){
+     const cx=a+w*off;
+     rect(x,cx-3,b-h*k,6,h*k,col);
+     for(let l=0;l<3;l++){
+      const y=b-h*k+l*h*k*.19,r=h*k*(.13+l*.056);
+      poly(x,[[cx,y],[cx-r,y+h*k*.47],[cx+r,y+h*k*.47]],col);
+     }
+    }
+   }
+  }
+ });
+}),{look:'Translate independent foreground, middle and distant layers at progressively slower rates with distance. Let closer silhouettes occlude the others.',still:'Keep each layer visible at a different depth.'});
+latest(camera,'Speed ramping','A skater slows near the apex of a jump and accelerates into the landing.','Action sequences, sports, dramatic timing','Nonlinear time remapping along a ballistic arc',canvas,loopPlate((x,t)=>{
+ const p=(t%4)/4,s=2*p-1,u=.5+.5*(.18*s+.82*s*s*s),a=560*u-80;
+ const v=Math.max(0,Math.min(1,(a-49)/302)),lift=4*v*(1-v);
+ rect(x,0,0,400,300,'#f1dbab');disk(x,200,117,89,'#ed6237');
+ rect(x,0,246,400,54,'#453257');rect(x,0,247,400,4,'#171933');
+ for(let i=0;i<10;i++)rect(x,i*45,271,22,3,'#ffb143');
+ x.save();x.translate(a,235-104*lift);x.lineCap='round';
+ const ink='#191830',leg=lift*12;
+ for(const side of [-1,1]){
+  const k=side*17+11;
+  line(x,-4,-42+leg,k,-22-leg*.62,ink,10);line(x,k,-22-leg*.62,side*21,-5,ink,8);
+  line(x,5,-65+leg,side*25,-56+leg-side*lift*12,ink,7);
+  line(x,side*25,-56+leg-side*lift*12,side*42,-41+leg-side*lift*31,ink,6);
+ }
+ line(x,-4,-44+leg,6,-68+leg,'#126866',21);disk(x,13,-86+leg,11,ink);line(x,8,-91+leg,28,-91+leg,ink,4);
+ x.rotate(.25*lift*(2*v-1));line(x,-34,0,34,0,ink,5);
+ for(const side of [-1,1]){line(x,side*34,0,side*40,-5,ink,4);disk(x,side*24,6,5,ink)}
+ x.restore();
+},1.1),{look:'Ease into slow motion at the key action, then ramp back up to full speed without changing the spatial trajectory.',still:'Freeze at the apex.'});
+latest(effects,'Particle assembly','A cloud of points converges into a five-pointed star, holds and disperses.','Logo reveals, transitions, celebrations','Seeded point targets and staggered eased interpolation',canvas,st=>{
+ const r=rng(812),points=[];
+ for(let i=0;i<2400;i++){
+  const a=(i%10)*TAU/10-Math.PI/2,b=a+TAU/10,k=i%2?51:122,l=173-k;
+  const m=Math.sqrt(r()),n=r(),dx=m*(n*k*Math.cos(a)+(1-n)*l*Math.cos(b)),dy=m*(n*k*Math.sin(a)+(1-n)*l*Math.sin(b));
+  points.push([200+dx,159+dy,r()*400,r()*300,r()*.25,i%3]);
+ }
+ return loopPlate((x,t)=>{
+  rect(x,0,0,400,300,'#131430');const time=t%6;
+  for(const [a,b,c,d,lag,j] of points){
+   const f=ease(Math.min(time,6-time)/1.95-lag),spin=24*Math.sin(Math.PI*f);
+   rect(x,c+(a-c)*f+spin*Math.sin(d),d+(b-d)*f+spin*Math.cos(c),2,2,['#f76d8e','#fbc36b','#fff2a7'][j]);
+  }
+ },2.6)(st);
+},{look:'Assign scattered particles individual destinations inside the silhouette. Stagger the approach and hold the completed image before scattering.',still:'Display the assembled silhouette.'});
+latest(effects,'Magnetic fields','Drag either pole to bend the field. Arrow keys move the focused pole.','Field diagrams, science explainers','Numerical integration of a two-pole field with moving tracers',canvas,st=>{
+ const [surface,x]=cv(st),poles=[[112,150],[288,150]],paths=[];
+ let t=0;
+ function draw(){
+  rect(x,0,0,400,300,'#101d2c');
+  for(const path of paths){
+   x.beginPath();path.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));
+   x.lineWidth=1.3;x.strokeStyle='#39788c';x.stroke();
+   for(let i=Math.floor(t*23)%21;i<path.length;i+=21)disk(x,...path[i],2.3,'#abf5ed');
+  }
+ }
+ function trace(){
+  paths.length=0;
+  for(let i=0;i<32;i++){
+   const angle=(i+.5)*TAU/32,path=[];
+   let a=poles[0][0]+22*Math.cos(angle),b=poles[0][1]+22*Math.sin(angle);
+   for(let j=0;j<310;j++){
+    path.push([a,b]);
+    let dx=0,dy=0;
+    poles.forEach(([px,py],k)=>{
+     const ax=a-px,ay=b-py,f=(k?-1:1)/Math.max(1,Math.hypot(ax,ay))**3;
+     dx+=ax*f;dy+=ay*f;
+    });
+    const magnitude=Math.hypot(dx,dy)||1;
+    a+=3*dx/magnitude;b+=3*dy/magnitude;
+    if(Math.hypot(a-poles[1][0],b-poles[1][1])<20||a< -400||a>800||b< -300||b>600)break;
+   }
+   paths.push(path);
+  }
+  draw();
+ }
+ poles.forEach((p,i)=>{
+  const button=document.createElement('button');button.type='button';button.textContent=i?'S':'N';
+  button.setAttribute('aria-label',(i?'South':'North')+' pole, use arrow keys to move');
+  button.style.cssText='position:absolute;translate:-50% -50%;width:11%;aspect-ratio:1;border-radius:50%;border:2px solid white;color:white;touch-action:none;cursor:grab;font:bold 4cqw monospace;background:'+(i?'#2259bf':'#ca3c32');
+  st.append(button);
+  function move(a,b){
+   const [ox,oy]=poles[1-i];
+   a=Math.min(374,Math.max(26,a));b=Math.min(274,Math.max(26,b));
+   if(Math.hypot(a-ox,b-oy)<50)return;
+   p[0]=a;p[1]=b;button.style.left=a/4+'%';button.style.top=b/3+'%';trace();
+  }
+  button.onpointerdown=e=>button.setPointerCapture(e.pointerId);
+  button.onpointermove=e=>{if(button.hasPointerCapture(e.pointerId))move(...ptr(surface,e))};
+  button.onkeydown=e=>{
+   const dir={ArrowLeft:[-8,0],ArrowRight:[8,0],ArrowUp:[0,-8],ArrowDown:[0,8]}[e.key];
+   if(dir){e.preventDefault();move(p[0]+dir[0],p[1]+dir[1])}
+  };
+  move(...p);
+ });
+ return (_,dt)=>{t+=dt;draw()};
+},{try:true,look:'Trace the combined field of two movable opposite poles. Move small markers along the lines and recompute paths as the poles shift.',still:'Keep field lines and direct manipulation, freeze the tracers.'});
+latest('Play and spectacle','Kinetic sculpture','Suspended spheres rise and fall in a traveling wave across a rectangular grid.','Installations, ambient motion, music visuals','Depth-sorted isometric lattice with phase offsets',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#1a2030');
+ for(let row=0;row<=16;row++)for(let i=0;i<=8;i++){
+  const j=row-i;if(j<0||j>8)continue;
+  const a=200+(i-j)*21,b=98+row*8+43*Math.sin(i*.69+j*.42-t*1.8);
+  line(x,a,0,a,b,'#a1b8cb59',.8);
+  const g=x.createRadialGradient(a-4,b-5,1,a,b,11);
+  g.addColorStop(0,'#fffceb');g.addColorStop(.38,'#efb357');g.addColorStop(1,'#964433');
+  disk(x,a,b,10,g);
+ }
+}),{look:'Suspend a regularly spaced grid of objects from fixed anchors. Modulate each height with a spatial phase offset so a smooth wave crosses the array.',still:'Keep the wave visible in mid-cycle.'});
+latest(data,'Topology reconfiguration','A ring reroutes into two connected clusters. Each node keeps its letter and color.','Network changes, dependency maps','Position interpolation with separate link entry and exit',canvas,loopPlate((x,t)=>{
+ const u=ease((t%8-1)/2)-ease((t%8-5)/2);
+ rect(x,0,0,400,300,'#e2ede4');
+ const nodes=Array.from({length:8},(_,i)=>{
+  const z=i*TAU/8+Math.PI/8,col=[148,55,-55,-148,-148,-55,55,148][i];
+  return [200+(1-u)*132*Math.cos(z)+u*col,148+(1-u)*105*Math.sin(z)+u*(i<4?1:-1)*59];
+ });
+ const edges=[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6],[6,7],[7,0]];
+ const next=[[0,1],[1,6],[6,7],[7,0],[2,3],[3,4],[4,5],[5,2],[1,2],[0,6],[3,5]];
+ for(const [arr,alpha] of [[edges,1-u],[next,u]]){
+  x.globalAlpha=alpha;for(const [a,b] of arr)line(x,...nodes[a],...nodes[b],'#275160',3);
+ }
+ x.globalAlpha=1;
+ nodes.forEach(([a,b],i)=>{disk(x,a,b,18,[0,1,6,7].includes(i)?'#18584e':'#953842');label(x,'ABCDEFGH'[i],a,b+5,'white',16)});
+}),{look:'Maintain node identities and colors while moving between network layouts. Fade obsolete links out and new links in.',still:'Show the reconfigured network.'});
+
+
+latest(interaction,'Dock magnification','Move along the dock to enlarge the nearest icon and gently displace its neighbors.','Launchers, tool palettes, contextual navigation','Distance-based scaling with cumulative spacing',canvas,st=>{
+ const [surface,x]=cv(st),colors=['#ff7156','#4666cf','#ffd45c','#127f67','#c84d9b','#554497','#ef9038'];
+ const glyphs=['✦','✉','☀','♫','♥','✎','⚑'];
+ let target=200,current=200,index=3;
+ surface.tabIndex=0;surface.setAttribute('role','slider');surface.setAttribute('aria-label','Dock focus');
+ surface.setAttribute('aria-valuemin','1');surface.setAttribute('aria-valuemax','7');
+ surface.style.cssText='touch-action:pan-y;cursor:pointer;outline-offset:-4px';
+ function draw(){
+  rect(x,0,0,400,300,'#c5dacf');
+  const widths=colors.map((_,i)=>33+36*Math.exp(-(((i-3)*43+200-current)**2)/2900));
+  const total=widths.reduce((a,b)=>a+b,0)+36;
+  let a=200-total/2;
+  x.fillStyle='#fbf7e8';x.beginPath();x.roundRect(a-10,151,total+20,62,17);x.fill();
+  widths.forEach((w,i)=>{
+   const b=198-w;
+   x.fillStyle=colors[i];x.beginPath();x.roundRect(a,b,w,w,w*.24);x.fill();
+   label(x,glyphs[i],a+w/2,b+w*.68,i===2?'#352035':'#fff',w*.57);a+=w+6;
+  });
+ }
+ function focus(a){
+  target=Math.min(329,Math.max(71,a));index=Math.round((target-71)/43);
+  surface.setAttribute('aria-valuenow',String(index+1));
+  if(!motionOn){current=target;draw()}
+ }
+ surface.onpointermove=surface.onpointerdown=e=>focus(ptr(surface,e)[0]);
+ surface.onpointerleave=()=>focus(200);
+ surface.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();focus(71+43*(index+(e.key==='ArrowRight'?1:-1)))}};
+ focus(200);draw();
+ return (_,dt)=>{if(current!==target){current+=(target-current)*(1-Math.exp(-dt*19));if(Math.abs(target-current)<.1)current=target;draw()}};
+},{try:true,look:'Apply a smooth distance falloff to scale adjacent items. Recompute spacing about the center to prevent collisions and keep a shared baseline.',still:'Update the magnification directly without easing.'});
+latest(data,'Chart morphing','Five values move from bars to pie slices to a scatterplot. Color and category order stay consistent.','Data storytelling, alternate chart views','Canvas polygons with matched perimeter samples and eased transitions',canvas,(st,card)=>{
+ const [,x]=cv(st),values=[16,27,10,31,16],colors=['#255e5a','#dc512f','#6054b9','#df9f16','#2674af'];
+ let angle=-Math.PI/2;
+ const shapes=values.map((v,i)=>{
+  const a=angle;angle+=TAU*v/100;
+  const cx=64+68*i,h=v*5.2;
+  const bar=[],pie=[],point=[];
+  for(let j=0;j<96;j++){
+   const u=j/96,k=u*4;
+   bar.push(k<1?[cx-21+42*k,201-h]:k<2?[cx+21,201-h*(2-k)]:k<3?[cx+21-42*(k-2),201]:[cx-21,201-h*(k-3)]);
+   const radius=Math.min(1,u*4,(1-u)*4)*91,theta=a+(angle-a)*Math.max(0,Math.min(1,2*u-.5));
+   pie.push([200+radius*Math.cos(theta),119+radius*Math.sin(theta)]);
+   point.push([cx+10*Math.sin(u*TAU),201-h-10*Math.cos(u*TAU)]);
+  }
+  return [bar,pie,point];
+ });
+ function draw(v){
+  const p=v*2,from=Math.min(1,Math.floor(p)),u=ease(p-from);
+  rect(x,0,0,400,300,'#faf5e9');
+  x.globalAlpha=Math.abs(p-1);
+  for(let i=0;i<4;i++)line(x,32,201-i*52,368,201-i*52,'#d3cfc4',1);
+  x.globalAlpha=1;
+  shapes.forEach((s,i)=>{
+   poly(x,s[from].map(([a,b],j)=>[a*(1-u)+s[from+1][j][0]*u,b*(1-u)+s[from+1][j][1]*u]),colors[i]);
+   rect(x,39+68*i,221,10,10,colors[i]);label(x,'ABCDE'[i]+' '+values[i],72+68*i,231,'#282934',13);
+  });
+ }
+ const {input,set}=slider(st,'Morph',draw,0);
+ let t=0,paused=false;
+ input.oninput=()=>{paused=true;set(input.valueAsNumber/100);sync()};
+ const bar=st.querySelector('.pc'),btn=document.createElement('button');
+ btn.className='sys-controls__btn';btn.textContent='Play';bar.append(btn);
+ function sync(){btn.textContent=motionOn?(paused?'Play':'Pause'):'Next'}
+ card.onLive=sync;
+ btn.onclick=()=>{
+  if(!motionOn){set(input.valueAsNumber<50 ? .5 : input.valueAsNumber<100 ? 1 : 0);return}
+  paused=!paused;
+  if(!paused){
+   // Invert smoothstep so playback resumes at the scrubbed position.
+   const v=input.valueAsNumber/50,segment=Math.min(1,Math.floor(v));
+   t=segment*3+2-2*Math.sin(Math.asin(1-2*(v-segment))/3);
+  }
+  sync();
+ };
+ sync();
+ return (_,dt)=>{
+  if(paused)return;
+  t=(t+dt)%12;
+  const p=t<6?t:12-t;
+  set((ease((p-1)/2)+ease((p-4)/2))/2);
+ };
+},{try:true,look:'Interpolate between chart types using a consistent color and identity for every datum. Hold each view long enough to compare the values.',still:'Show the bar chart and let the reader choose a view.'});
+
+
 }
 
 /* ================= Mount ================= */
@@ -4593,7 +4901,7 @@ function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let show
 const fsel=document.getElementById('sp-f');
 // The filter and search live in the URL (?filter=new&q=glass) so a filtered view can be shared; a #section still works after it
 const url=()=>{const u=new URL(location.href);u.search='';if(f!=='All')u.searchParams.set('filter',f.toLowerCase());if(q.value.trim())u.searchParams.set('q',q.value.trim());if(u.protocol!=='file:')history.replaceState(null,'',u);};
-{const sp=new URLSearchParams(location.search),opt=[...fsel.options].find(o=>o.value.toLowerCase()===(sp.get('filter')||'new').toLowerCase());
+{const sp=new URLSearchParams(location.search),opt=[...fsel.options].find(o=>o.value.toLowerCase()===(sp.get('filter')||'').toLowerCase());
   if(opt){f=fsel.value=opt.value;}if(sp.get('q'))q.value=sp.get('q');if(opt||sp.get('q'))apply();}
 // Jump within the filtered document even on a repeated click on the same fragment.
 navA.forEach((link,i)=>link.addEventListener('click',e=>{
