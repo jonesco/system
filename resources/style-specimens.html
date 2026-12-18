@@ -51,6 +51,12 @@ body{font-size:16px}
 .sp-pin{position:sticky;top:0;z-index:10}
 .sp-pin .sys-section-nav{position:static}
 .sp-pin .sys-nav a.is-current span{color:inherit}
+.sp-pin .sys-nav a[aria-disabled=true]{opacity:.55;cursor:default}
+@media(max-width:540px){
+ .sp-pin .sys-section-nav .sys-nav{gap:10px;font-size:13px}
+ .sp-pin .sys-section-nav .sys-nav a{font-size:13px}
+ .mt-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 
 /* The top of the page, intro and pinned bar, is reversed: black under the black header, white type.
    The system has no on-black content switcher yet, so it's reversed here; the fields use .sys-input--dark. */
@@ -817,7 +823,7 @@ body{font-size:16px}
 <div class="sp-pin on-black">
   <nav class="sys-section-nav" aria-label="Sections"><div class="sys-wrap sys-nav">
     <a href="#illustration">Illustration</a><a href="#motion">Motion</a><a href="#limits">Limits</a>
-      <button type="button" id="motion-toggle" class="mt sys-toggle" role="switch" aria-checked="true"><span class="sys-toggle__track" aria-hidden="true"></span><span class="mt-l">Motion</span></button>
+      <button type="button" id="motion-toggle" class="mt sys-toggle" role="switch" aria-checked="true"><span class="sys-toggle__track" aria-hidden="true"></span><span class="mt-l">Animate</span></button>
   </div></nav>
   <div class="bar" role="search" aria-label="Filter specimens"><div class="sys-wrap bar-in">
     <select id="sp-f" class="sys-input sys-input--dark sp-filter" aria-label="Filter by technique">
@@ -4402,17 +4408,48 @@ add('Data and information','Force-directed graph','Linked nodes pull together wh
  b.onclick=()=>reset(motionOn?0:150);reset(120);
  let elapsed=0;return (_,dt)=>{elapsed+=dt;while(elapsed>=1/60){step();elapsed-=1/60}draw()};
 },{try:true,look:'Let graph structure emerge from balanced forces. Keep connected hubs distinct as the layout settles.',still:'Resolve the layout before displaying it.'});
-add('Camera and editing','Dolly zoom','The foreground stays the same size while the corridor stretches and compresses behind it.','Vertigo, dramatic reveals, spatial emphasis','Perspective projection with focal length proportional to camera distance',canvas,loopPlate((x,t)=>{
- const distance=4+3.3*Math.sin(t*.92);
- rect(x,0,0,400,300,'#0d1731');
- for(let i=20;i>=0;i--){
-  const s=distance/(distance+i*1.4);
-  rect(x,200-285*s,150-210*s,570*s,420*s,i%2?'#34427e':'#5266af');
-  rect(x,200-271*s,150-196*s,542*s,392*s,'#172343');
-  rect(x,200-60*s,150-194*s,120*s,12*s,'#aeedff');
+add('Camera and editing','Dolly zoom','The sphere holds its size as the corridor stretches behind it. Drag the slider to move the camera.','Vertigo, dramatic reveals, spatial emphasis','Perspective projection with focal length proportional to camera distance',canvas,(st,c)=>{
+ const [,x]=cv(st);
+ let phase=0,manual=false;
+ function draw(u){
+  // Camera and focal length move together. Points in the subject plane stay fixed.
+  const distance=1.1*Math.pow(12,u),scale=z=>distance/(distance+z);
+  const cx=200,cy=132;
+  rect(x,0,0,400,300,'#111832');
+  for(const side of [-1,1]){
+   for(const y of [-165,165])line(x,cx,cy,cx+side*250,cy+y,'#5266af',2);
+   line(x,cx,cy,cx+side*80,cy+165,'#4964a2',2);
+  }
+  // Only draw the frame edges, keeping the view through the middle open.
+  for(let i=16;i>=1;i--){
+   const s=scale(1.65*i),w=250*s,h=165*s;
+   x.strokeStyle=i%2?'#647adb':'#4255a1';x.lineWidth=10*s;
+   x.strokeRect(cx-w,cy-h,2*w,2*h);
+   rect(x,cx-66*s,cy-h-4*s,132*s,9*s,'#bbf6ff');
+   for(const side of [-1,1]){
+    rect(x,cx+side*w-4*s,cy-44*s,8*s,88*s,'#78e1fc');
+    rect(x,cx+side*150*s-24*s,cy+h-3*s,48*s,6*s,'#ffbd70');
+   }
+  }
+  const glow=x.createRadialGradient(181,110,3,cx,cy,46);
+  glow.addColorStop(0,'#ffe4a1');glow.addColorStop(.45,'#ff813a');glow.addColorStop(1,'#dc3420');
+  disk(x,cx,cy,46,glow);
+  rect(x,0,253,400,47,'#111832');
  }
- disk(x,200,150,54,'#ff5436');disk(x,184,133,24,'#ff965e');
-},1.5),{still:'Hold a single perspective with the subject centered.'});
+ const control=slider(st,'Dolly zoom camera position',draw,50);
+ control.oninput=()=>{manual=true;draw(control.valueAsNumber/100)};
+ control.onchange=()=>{
+  phase=Math.asin(control.valueAsNumber/50-1);
+  manual=false;
+ };
+ c.onLive=live=>{if(live)phase=Math.asin(control.valueAsNumber/50-1)};
+ return (_,dt)=>{
+  if(manual)return;
+  phase+=dt*TAU/6;
+  const u=.5+.5*Math.sin(phase);
+  control.value=Math.round(100*u);draw(u);
+ };
+},{try:true,look:'Move the camera along its optical axis while changing focal length to keep the subject the same size. Let the background perspective change continuously.',still:'Hold the midpoint and allow manual camera positioning.'});
 add('Camera and editing','Match cut','A sunset cuts to a record. The central circle keeps its position and diameter.','Scene changes, visual metaphors','Canvas hard cut on aligned silhouettes',canvas,loopPlate((x,t)=>{
  const vinyl=t%5>=2.5;
  rect(x,0,0,400,300,vinyl?'#62bba8':'#f9c673');
@@ -4507,11 +4544,11 @@ setPin();if('ResizeObserver' in window)new ResizeObserver(setPin).observe(pin);
 const navA=[...document.querySelectorAll('.sp-pin .sys-nav a')],secs=navA.map(a=>document.querySelector(a.getAttribute('href')));
 // a link that opens on a #section keeps it until the reader scrolls or clicks
 let hashSync=!location.hash;['wheel','touchmove','keydown','pointerdown'].forEach(t=>addEventListener(t,()=>{hashSync=true;},{once:true,passive:true}));
-const markNav=()=>{const y=pin.offsetHeight+80;let cur=null;secs.forEach((x,i)=>{if(x&&x.getBoundingClientRect().top<=y)cur=i;});
+const markNav=()=>{const y=pin.offsetHeight+80;let cur=null;secs.forEach((x,i)=>{if(x&&!x.hidden&&x.getBoundingClientRect().top<=y)cur=i;});
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)cur=secs.length-1;   /* Limits is short: at the page end it's current even below the line */
  navA.forEach((a,i)=>{a.classList.toggle('is-current',i===cur);if(i===cur)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
  // the #section in the URL follows the scroll (no new history entries), so a copied link opens where you were
- const h=cur===null?'':navA[cur].getAttribute('href');if(hashSync&&location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h);};
+ const h=cur===null?'':navA[cur].getAttribute('href');if(hashSync&&location.hash!==h)history.replaceState(null,'',new URL(location.href.split('#')[0]+h));};
 if('IntersectionObserver' in window){const sio=new IntersectionObserver(markNav,{threshold:[0,1],rootMargin:'0px 0px -50% 0px'});secs.forEach(x=>x&&sio.observe(x));
  secs.forEach(x=>x&&x.querySelectorAll('.g-head,.sec').forEach(h=>sio.observe(h)));}
 addEventListener('scrollend',markNav);
@@ -4533,12 +4570,31 @@ function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let show
   cards.forEach(c=>{const ok=(f==='All'||(f==='Interactive'?!!c.it.try:f==='New'?isNew(c.it):c.it.tags.includes(f)))&&words.every(w=>c.text.includes(w));c.el.hidden=!ok;if(ok)shown++;setLive(c);});
   document.querySelectorAll('.sec').forEach(s=>{s.hidden=![...s.querySelectorAll('.card')].some(a=>!a.hidden);});
   document.querySelectorAll('.group').forEach(g=>{const vis=[...g.querySelectorAll('.card')].filter(a=>!a.hidden).length;g.querySelector('.g-n').textContent=vis+(vis===1?' style':' styles');g.hidden=vis===0;});
-  none.hidden=shown>0;}
+  none.hidden=shown>0;
+  secs.forEach((section,i)=>{
+    if(!section.classList.contains('group'))return;
+    const count=section.querySelector('.g-n').textContent.split(' ')[0];
+    navA[i].textContent=section.querySelector('h2').textContent+((f!=='All'||words.length)?' ('+count+')':'');
+    navA[i].setAttribute('aria-disabled',String(section.hidden));
+  });
+  markNav();
+}
 const fsel=document.getElementById('sp-f');
 // The filter and search live in the URL (?filter=new&q=glass) so a filtered view can be shared; a #section still works after it
-const url=()=>{const u=new URL(location.href);u.search='';if(f!=='All')u.searchParams.set('filter',f.toLowerCase());if(q.value.trim())u.searchParams.set('q',q.value.trim());history.replaceState(null,'',u);};
+const url=()=>{const u=new URL(location.href);u.search='';if(f!=='All')u.searchParams.set('filter',f.toLowerCase());if(q.value.trim())u.searchParams.set('q',q.value.trim());if(u.protocol!=='file:')history.replaceState(null,'',u);};
 {const sp=new URLSearchParams(location.search),opt=[...fsel.options].find(o=>o.value.toLowerCase()===(sp.get('filter')||'').toLowerCase());
   if(opt){f=fsel.value=opt.value;}if(sp.get('q'))q.value=sp.get('q');if(opt||sp.get('q'))apply();}
+// Jump within the filtered document even on a repeated click on the same fragment.
+navA.forEach((link,i)=>link.addEventListener('click',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0)return;
+  e.preventDefault();
+  const target=secs[i];
+  if(target.hidden)return;
+  hashSync=true;
+  setPin();
+  target.scrollIntoView({block:'start',behavior:'instant'});
+  markNav();
+}));
 fsel.addEventListener('change',()=>{f=fsel.value;apply();url();});
 q.addEventListener('input',()=>{apply();url();});
 
@@ -4628,7 +4684,7 @@ async function copyText(t){try{await navigator.clipboard.writeText(t);return tru
 cards.forEach(c=>{const b=c.el.querySelector('.sp-copy');if(!b)return;
   b.addEventListener('click',async()=>{const ok=await copyText(contextFor(c));b.innerHTML=ok?ICON_DONE:ICON_COPY;b.dataset.tip=ok?'Copied':'Copy failed';b.classList.add('is-done');
     clearTimeout(b._t);b._t=setTimeout(()=>{b.innerHTML=ICON_COPY;b.dataset.tip='Copy style';b.classList.remove('is-done');},1600);});});
-q.addEventListener('keydown',e=>{if(e.key==='Escape'&&q.value){q.value='';apply();}});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'&&q.value){q.value='';apply();url();}});
 })();
 </script>
 
