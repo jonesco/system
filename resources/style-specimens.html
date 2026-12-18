@@ -51,6 +51,12 @@ body{font-size:16px}
 .sp-pin{position:sticky;top:0;z-index:10}
 .sp-pin .sys-section-nav{position:static}
 .sp-pin .sys-nav a.is-current span{color:inherit}
+.sp-pin .sys-nav a[aria-disabled=true]{opacity:.55;cursor:default}
+@media(max-width:540px){
+ .sp-pin .sys-section-nav .sys-nav{gap:10px;font-size:13px}
+ .sp-pin .sys-section-nav .sys-nav a{font-size:13px}
+ .mt-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
 
 /* The top of the page, intro and pinned bar, is reversed: black under the black header, white type.
    The system has no on-black content switcher yet, so it's reversed here; the fields use .sys-input--dark. */
@@ -779,6 +785,24 @@ body{font-size:16px}
 .csl-ck:active{cursor:grabbing}
 .csl-ring{opacity:0}
 .csl-ck:focus-visible .csl-ring{opacity:1}
+/* Selection shares the pinned search area. Only the chips scroll. */
+.sp-actions{display:flex;margin-left:auto;align-items:center}
+.card .sys-card__foot{flex-wrap:nowrap;gap:4px}
+.pick{margin-block:-10px}
+.card.picked{outline:3px solid var(--ink);outline-offset:2px}
+.pick[aria-pressed=true],#combine{background:#ffdc00;color:#111}
+.mix,#choices,.mix-actions{display:flex;align-items:center;gap:8px}
+.mix{padding-bottom:12px}
+#choices{overflow-x:auto;min-width:0;flex:1;padding:3px}
+.mix button{flex:none;display:flex;align-items:center;gap:8px;min-height:38px;background:transparent;color:inherit;border:1px solid #888;padding:6px 10px;cursor:pointer;font:700 14px var(--font-label);white-space:nowrap}
+.mix button:hover{border-color:white}
+.mix button:focus-visible{outline:2px solid white}
+#combine{border-color:transparent}
+#clear-all{border:none;text-decoration:underline}
+.mix button span{font:20px/1 sans-serif}
+.stage .plate-button{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;cursor:pointer;background:none;color:inherit}
+.stage .plate-button:focus-visible{outline:3px solid #f90;outline-offset:-4px}
+@media(max-width:600px){.mix,.mix-actions{gap:2px}.mix button{font-size:13px;padding:5px 7px}#choices button{max-width:100%;white-space:normal;text-align:left;line-height:1.1}}
 </style>
 
 <header class="sys-header"><div class="sys-wrap sys-bar">
@@ -791,14 +815,14 @@ body{font-size:16px}
     <h1 id="top" tabindex="-1">Style specimens</h1>
   </div>
   <div>
-    <p class="lede">Every specimen here is drawn live in your browser with SVG, CSS, canvas or WebGL. Copy any style to hand it to an AI as context.</p>
+    <p class="lede">Every specimen here is drawn live in your browser with SVG, CSS, canvas or WebGL. Copy a style or select several to combine them into one AI prompt.</p>
   </div>
 </header></div>
 
 <div class="sp-pin on-black">
   <nav class="sys-section-nav" aria-label="Sections"><div class="sys-wrap sys-nav">
     <a href="#illustration">Illustration</a><a href="#motion">Motion</a><a href="#limits">Limits</a>
-      <button type="button" id="motion-toggle" class="mt sys-toggle" role="switch" aria-checked="true"><span class="sys-toggle__track" aria-hidden="true"></span><span class="mt-l">Motion</span></button>
+      <button type="button" id="motion-toggle" class="mt sys-toggle" role="switch" aria-checked="true"><span class="sys-toggle__track" aria-hidden="true"></span><span class="mt-l">Animate</span></button>
   </div></nav>
   <div class="bar" role="search" aria-label="Filter specimens"><div class="sys-wrap bar-in">
     <select id="sp-f" class="sys-input sys-input--dark sp-filter" aria-label="Filter by technique">
@@ -807,6 +831,10 @@ body{font-size:16px}
     </select>
     <input type="search" id="sp-q" class="sys-input sys-input--dark sp-search" placeholder="Search" aria-label="Search specimens by name, use or technique" autocomplete="off" spellcheck="false">
   </div></div>
+<div class="sys-wrap mix" hidden>
+  <div id="choices" aria-label="Selected styles" role="group"></div>
+  <div class="mix-actions"><button id="clear-all">Clear</button><button id="combine" aria-live="polite">Copy prompt</button></div>
+</div>
 </div>
 
 <a class="sys-to-top" href="#top"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 11V1.5M1.5 6 6 1.5 10.5 6"/></svg>Top</a>
@@ -889,7 +917,7 @@ function glStageU(st,frag,w,h,names){if(!hasGL())return null;const c=document.cr
 const ptr=(st,e)=>{const b=st.getBoundingClientRect();return [(e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*300];};
 /* ================= Specimens ================= */
 // The newest batch. Specimens with this added date show a New tag and the New filter; set it to the next batch's date when adding more.
-const NEW_BATCH='2026-11-27',isNew=it=>it.added===NEW_BATCH;
+const NEW_BATCH='2026-12-18',isNew=it=>it.added===NEW_BATCH;
 const G=[
 {key:'illustration',title:'Illustration',intro:'Pictures and surfaces. A few drift gently when motion is on, but the look is the point.',secs:[
 {t:'Vector and graphic',items:[
@@ -4216,6 +4244,278 @@ gl_FragColor=vec4(col,1.);}`,640,480);
 ]}
 ];
 
+// Extend the existing groups so filters, copy, and the shared animation clock apply.
+{
+const add=(section,name,d,use,how,tags,art,other={})=>{
+ const group=G.flatMap(g=>g.secs).find(s=>s.t===section);
+ group.items.push({name,d,use,how,tags,added:'2026-12-18',...(typeof art==='string'?{stage:svg(art)}:{init:art}),...other});
+};
+const graphic='Vector and graphic',interaction='Interaction',canvas=['Canvas','JS'];
+const disk=(x,a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,TAU);x.fill()};
+const rect=(x,a,b,w,h,color)=>{x.fillStyle=color;x.fillRect(a,b,w,h)};
+const line=(x,a,b,c,d,color,width=2)=>{x.strokeStyle=color;x.lineWidth=width;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
+const label=(x,t,a,b,col,size=14)=>{x.fillStyle=col;x.font='bold '+size+'px monospace';x.textAlign='center';x.fillText(t,a,b)};
+function slider(st,title,draw,start,max=100){
+ const id='sp-control-'+title.toLowerCase();
+ st.insertAdjacentHTML('beforeend',`<div class="pc sys-controls"><label for="${id}">${title}</label><input type="range" class="sys-slider" id="${id}" min="0" max="${max}" step="1" value="${start}"><output for="${id}" aria-live="off"></output></div>`);
+ const input=st.querySelector('.sys-slider'),out=st.querySelector('output');
+ function set(u){
+  const value=Math.round(u*max),text=value+(max===360?'°':'%');
+  if(out.textContent!==text){
+   input.value=value;
+   input.setAttribute('aria-valuetext',text);
+   out.textContent=text;
+  }
+  draw(u);
+ }
+ input.oninput=()=>set(input.valueAsNumber/max);
+ set(start/max);
+ return {input,set};
+}
+function loopPlate(render,start=0){
+ return st=>{const [,x]=cv(st);let time=start;const frame=(_,dt)=>render(x,time+=dt);frame(0,0);return frame};
+}
+add(graphic,'Negative-space illustration','Two profiles share an edge with a vase. Shift attention between the solid and empty shapes.','Identity marks, posters, visual puzzles','SVG mirrored contours with a shared boundary',['SVG'],
+ '<rect width="400" height="300" fill="#202038"/><path fill="#ffb54a" d="M88 0H312V40C244 60 278 97 236 126Q226 136 250 141L244 155L255 161L249 169C263 176 242 202 278 207Q316 212 324 270H76Q84 212 122 207C158 202 137 176 151 169L145 161L156 155L150 141Q174 136 164 126C122 97 156 60 88 40Z"/><path fill="#ffb54a" d="M62 278H338V300H62Z"/>',
+ {look:'Give the background its own recognizable silhouette. Both readings must share the same contour without extra outlines.'});
+add(graphic,'Cutaway illustration','A slice through the shell exposes nested layers and their relative thickness.','Product interiors, anatomy, construction','SVG sector mask, concentric layers and section edges',['SVG'],
+ '<rect width="400" height="300" fill="#f7dfbb"/><ellipse cx="200" cy="271" rx="100" ry="9" fill="#dfb985"/><defs><radialGradient id="outerShell" cx=".3" cy=".22" r=".8"><stop stop-color="#73ccca"/><stop offset="1" stop-color="#113759"/></radialGradient></defs><circle cx="200" cy="145" r="118" fill="url(#outerShell)"/>'+
+ [118,108,89,72,43,29].map((r,i)=>'<path transform="translate(200 145)" d="M0 0V-'+r+'A'+r+' '+r+' 0 0 1 '+r*.866+' '+r*.5+'Z" fill="'+['#16334a','#fff3d3','#fc9542','#d43a29','#ffca46','#fff3c5'][i]+'"/>').join('')+
+ '<path d="M200 27L159 91L200 145L302 204L214 194L159 91" fill="#0f3249" opacity=".45"/><path d="M200 27V145L302 204" stroke="#fff" fill="none" stroke-width="2"/>');
+add(graphic,'Patent drawing','Numbered leaders identify parts in a precise black ink elevation.','Invention disclosures, technical posters','SVG outlines, section hatching, centerlines and reference numbers',['SVG'],
+ '<rect width="400" height="300" fill="#fbf6e8"/><g stroke="#24211f" stroke-width="1.7" fill="none"><path d="M62 155H338M196 30V266" stroke-dasharray="10 4 2 4" stroke-width=".8"/><rect x="82" y="96" width="236" height="126" rx="11"/><path d="M82 120H318M82 202H318M154 96L166 72H225L238 96M101 96V82H139V96M105 90H135M178 81H213V91H178Z"/>'+
+ [67,62,51,47,34,30].map(r=>'<circle cx="196" cy="158" r="'+r+'"/>').join('')+
+ Array.from({length:60},(_,i)=>'<path transform="rotate('+i*6+' 196 158)" d="M196 92V96"/>').join('')+
+ '<circle cx="279" cy="138" r="8"/><path d="M116 82L86 52H63M214 72L245 44H275M287 138L338 110H354M223 174L289 246H319M129 158L60 193H35"/></g><g font-family="serif" font-style="italic" font-size="16" fill="#24211f"><text x="42" y="55">10</text><text x="280" y="48">12</text><text x="358" y="114">14</text><text x="323" y="251">16</text><text x="15" y="198">18</text><text x="172" y="277">Fig. 1</text></g>');
+add('Print and texture','Embroidery','Bundles of thread follow the contours, catching light along each raised stitch.','Patches, textile graphics, apparel','Canvas stitch paths with shadow, highlight and seeded variation',['Canvas'],st=>{
+ const [,x]=cv(st),r=rng(41);
+ rect(x,0,0,400,300,'#142a33');
+ for(let i=-300;i<400;i+=4)line(x,i,0,i+300,300,'#213943');
+ function satin(n,pair,color){
+  for(let i=0;i<n;i++){
+   const [a,b,c,d]=pair(i/n),j=r()*1.5;
+   line(x,a,b,c+j,d,'#090e17',4);line(x,a,b,c+j,d,color,3);
+   line(x,a+.6,b-.5,c+j+.6,d-.5,'rgba(255,255,255,'+(.14+r()*.35)+')',.8);
+  }
+ }
+ x.translate(200,150);disk(x,0,0,118,'#1c3841');
+ satin(420,u=>[105*Math.cos(u*TAU),105*Math.sin(u*TAU),119*Math.cos(u*TAU+.025),119*Math.sin(u*TAU+.025)],'#f5bc54');
+ for(let i=0;i<8;i++){x.rotate(TAU/8);satin(54,u=>{const w=22*Math.sin(Math.PI*u)**.7;return [-w,-19-73*u,w,-14-73*u]},i%2?'#ff6343':'#f3dbc1')}
+ satin(125,u=>[0,0,28*Math.cos(u*TAU),28*Math.sin(u*TAU)],'#ffae23');
+});
+add('Pixels and characters','Sprite stacking','Thin pixel slices turn together, revealing a solid object from every angle.','Retro games, rotating collectibles','Canvas layers rotated around a shared pivot and offset vertically',canvas,st=>{
+ const [,x]=cv(st);
+ slider(st,'Rotation',u=>{
+  rect(x,0,0,400,300,'#c0d9c3');
+  for(let z=-1;z<66;z++){
+   x.save();x.translate(200,181-z);x.scale(1,.48);x.rotate(u*TAU);
+   if(z<0)rect(x,-115,-53,230,106,'#85a890');
+   else if(z<19){for(const a of [-81,53])for(const b of [-50,34])rect(x,a,b,28,16,'#242437')}
+   else if(z<42){rect(x,-110,-46,220,92,z===41?'#ff824b':z<25?'#252539':'#d84426');
+    for(const b of [-37,20])rect(x,105,b,6,17,'#fff3af');
+    if(z===41)for(const b of [-14,4])rect(x,-110,b,220,10,'#fff4c9');
+   }else{const w=67-(z-42)*.9;rect(x,-w-10,-39,w*2,78,z===65?'#ff6936':'#22324a');rect(x,-19,-40,6,80,'#e8512a')}
+   x.restore();
+  }
+ },32,360);
+},{try:true,still:'Keep manual rotation available.'});
+add('Print and texture','Lenticular illustration','The viewing angle switches narrow vertical strips between two images.','Optical prints, alternate states','Canvas strip clipping tied to a viewing angle',canvas,st=>{
+ const [,x]=cv(st);
+ slider(st,'View',u=>{
+  for(let a=0;a<400;a+=8){
+   const cut=Math.round(8*Math.max(0,Math.min(1,(u-.28)*3-a/800)));
+   for(let night=0;night<2;night++){
+    x.save();x.beginPath();x.rect(a+(night?0:cut),0,night?cut:8-cut,300);x.clip();
+    const bg=night?'#25205a':'#ffac63';rect(x,0,0,400,300,bg);
+    disk(x,200,117,83,night?'#fff3cd':'#ff4523');if(night)disk(x,233,95,72,bg);
+    for(let j=0;j<5;j++)rect(x,0,171+j*17,400,8+j*3,night?'#7571db':'#ab2b4c');
+    rect(x,a,0,1,300,'#ffffff33');x.restore();
+   }
+  }
+ },42);
+},{try:true});
+add(interaction,'Semantic zoom','Zoom into a site to reveal its devices, then inspect one device in detail.','Maps, infrastructure, dense dashboards','Canvas level of detail tied to a zoom control',canvas,st=>{
+ const [,x]=cv(st);
+ slider(st,'Zoom',u=>{
+  rect(x,0,0,400,300,'#102b35');
+  const z=1+u*5;
+  for(let i=-3;i<4;i++)for(let j=-2;j<3;j++){
+   const a=200+i*117*z,b=131+j*79*z;
+   rect(x,a-53*z,b-35*z,106*z,70*z,'#1d5057');
+   if(u<.28){label(x,'SITE '+(18+i+7*j),a,b-4,'#adffd6');label(x,'6 devices',a,b+15,'white',11);continue}
+   for(let k=-1;k<=1;k++)for(let l=-1;l<=0;l++){
+    const cx=a+32*z*k,cy=b+(l+.5)*29*z;
+    rect(x,cx-14*z,cy-12*z,28*z,24*z,'#102b35');
+    label(x,'SW-0'+(5+k+l*3),cx,cy+(u<.67?4:-23),'#adffd6',13);
+    if(u>=.67){label(x,'99.9% up',cx,cy,'white',13);for(let n=0;n<8;n++)rect(x,cx-52+n*13,cy+14,10,13,n===5?'#ff8059':'#61d5ac')}
+   }
+  }
+ },44);
+},{try:true,look:'Keep a stable spatial anchor and replace overview marks with meaningful content as space becomes available.'});
+add(interaction,'Directional hover','An overlay enters and exits through the edge closest to the pointer. Tap an edge to try it.','Portfolio tiles, contextual controls','Pointer coordinates and reversible Web Animations transforms',['CSS','JS'],st=>{
+ st.innerHTML='<button class="plate-button" aria-label="Reveal artwork" aria-pressed="false" style="background:#272345;overflow:hidden"><span style="font:bold 19cqw monospace;color:#fcaf68">IN ↗</span><span style="position:absolute;inset:0;display:grid;place-items:center;background:#fcaf68;color:#272345;font:bold 19cqw monospace;transform:translateX(100%)">OUT ↙</span></button>';
+ const b=st.firstChild,o=b.lastChild;
+ function show(on,e){
+  const [a,y]=e?ptr(st,e):[0,150],edge=Math.abs(a-200)/200>Math.abs(y-150)/150?'translateX('+(a<200?-100:100)+'%)':'translateY('+(y<150?-100:100)+'%)';
+  const center='translate(0,0)',end=on?center:edge;
+  const start=o.getAnimations().length?getComputedStyle(o).transform:on?edge:center;
+  o.getAnimations().forEach(a=>a.cancel());o.style.transform=end;
+  b.setAttribute('aria-pressed',String(on));
+  if(motionOn)o.animate([{transform:start},{transform:end}],{duration:260,easing:'ease-out'});
+ }
+ b.onpointerenter=e=>{if(e.pointerType==='mouse')show(true,e)};
+ b.onpointerleave=e=>{if(e.pointerType==='mouse')show(false,e)};
+ b.onclick=e=>show(b.getAttribute('aria-pressed')!=='true',e.detail?e:null);
+ b.onblur=()=>show(false);
+},{try:true,look:'Match the reveal and dismissal direction to the pointer crossing each boundary.',still:'Switch instantly on activation.'});
+add(interaction,'State machine animation','Start, pause, resume and reset a transfer. Each state determines the next available action.','Uploads, task progress, workflow controls','Explicit states, guarded events and elapsed time',canvas,(st,c)=>{
+ const [,x]=cv(st),b=document.createElement('button');b.className='plate-button';st.append(b);
+ let state='Ready',value=0;
+ const actions={Ready:'Start',Running:'Pause',Paused:'Resume',Complete:'Reset'};
+ function draw(){
+  rect(x,0,0,400,300,'#e1e1fc');disk(x,200,136,94,'#25234a');
+  x.strokeStyle='#9bffbc';x.lineWidth=9;x.beginPath();x.arc(200,136,82,-TAU/4,TAU*(value-.25));x.stroke();
+  label(x,state.toUpperCase(),200,120,'#b6b3ff');label(x,Math.floor(100*value)+'%',200,162,'white',36);
+  label(x,actions[state]+' →',200,264,'#25234a',18);
+  b.setAttribute('aria-label',state+'. '+actions[state]+' transfer');
+ }
+ b.onclick=()=>{state={Ready:'Running',Running:'Paused',Paused:'Running',Complete:'Ready'}[state];if(state==='Ready')value=0;
+  if(!motionOn&&state==='Running'){value=1;state='Complete'}draw()};
+ c.onLive=live=>{if(!live&&state==='Running'){state='Paused';draw()}};
+ draw();return (_,dt)=>{if(state==='Running'){value=Math.min(1,value+dt/6);if(value===1)state='Complete';draw()}};
+},{try:true,look:'Map named states to distinct visual feedback. Transition only on valid events and preserve progress through interruption.',still:'Show the final state immediately.'});
+G.find(g=>g.key==='motion').secs.push({t:'Data and information',items:[]},{t:'Camera and editing',items:[]});
+add('Data and information','Network propagation','A signal branches at each junction, reaching the next set of nodes one hop at a time.','Dependency tracing, fault impact, routing','Canvas edge interpolation by hop distance',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#0c2340');
+ const phase=t%5,pts=[[43,150],[143,78],[143,222],[246,43],[246,114],[246,186],[246,257],[350,78],[350,222]];
+ const depth=[0,1,1,2,2,2,2,3,3];
+ for(const [i,j] of [[0,1],[0,2],[1,3],[1,4],[2,5],[2,6],[3,7],[4,7],[5,8],[6,8]]){
+  const [a,b]=pts[i],[c,d]=pts[j],u=Math.max(0,Math.min(1,phase-depth[i]));
+  line(x,a,b,c,d,'#345777',3);line(x,a,b,a+(c-a)*u,b+(d-b)*u,'#49edd2',3);
+  if(u>0&&u<1)disk(x,a+(c-a)*u,b+(d-b)*u,5,'white');
+ }
+ pts.forEach(([a,b],i)=>{const live=phase>=depth[i];disk(x,a,b,14,live?'#49edd2':'#345777');disk(x,a,b,8,'#0c2340');if(live)disk(x,a,b,4,'white')});
+},2.45),{still:'Show a partially traversed graph with active and inactive links.'});
+add('Data and information','Force-directed graph','Linked nodes pull together while nearby nodes push apart. Select the graph to rearrange it.','Relationships, clustering, topology','Damped spring forces, pairwise repulsion and centering',canvas,st=>{
+ const [,x]=cv(st),r=rng(402),b=document.createElement('button');b.className='plate-button';b.setAttribute('aria-label','Rearrange graph');st.append(b);
+ const nodes=Array.from({length:18},(_,i)=>({a:200,b:150,v:0,w:0,parent:i%6?i-i%6:0}));
+ function step(){
+  nodes.forEach((p,i)=>{
+   p.v+=(200-p.a)*.004;p.w+=(150-p.b)*.006;
+   for(let j=0;j<i;j++){
+    const q=nodes[j],dx=p.a-q.a,dy=p.b-q.b,d=Math.max(1,Math.hypot(dx,dy));
+    const f=(Math.min(5,1500/(d*d))-(p.parent===j?.045*(d-(i%6?40:100)):0))/d;
+    p.v+=dx*f;p.w+=dy*f;q.v-=dx*f;q.w-=dy*f;
+   }
+  });
+  for(const p of nodes){p.a=Math.min(377,Math.max(23,p.a+(p.v*=.84)));p.b=Math.min(277,Math.max(23,p.b+(p.w*=.84)))}
+ }
+ function draw(){
+  rect(x,0,0,400,300,'#f5ebd4');
+  nodes.forEach(p=>line(x,p.a,p.b,nodes[p.parent].a,nodes[p.parent].b,'#443947'));
+  nodes.forEach((p,i)=>disk(x,p.a,p.b,i%6?9:17,['#e44f32','#216d64','#43409f'][Math.floor(i/6)]));
+ }
+ function reset(n){nodes.forEach(p=>{p.a=40+r()*320;p.b=40+r()*220;p.v=p.w=0});while(n--)step();draw()}
+ b.onclick=()=>reset(motionOn?0:150);reset(120);
+ let elapsed=0;return (_,dt)=>{elapsed+=dt;while(elapsed>=1/60){step();elapsed-=1/60}draw()};
+},{try:true,look:'Let graph structure emerge from balanced forces. Keep connected hubs distinct as the layout settles.',still:'Resolve the layout before displaying it.'});
+add('Camera and editing','Dolly zoom','The sphere holds its size as the corridor stretches behind it. Drag the slider to move the camera.','Vertigo, dramatic reveals, spatial emphasis','Perspective projection with focal length proportional to camera distance',canvas,(st,c)=>{
+ const [,x]=cv(st);
+ let phase=0,manual=false;
+ function draw(u){
+  // Camera and focal length move together. Points in the subject plane stay fixed.
+  const distance=1.1*Math.pow(12,u),scale=z=>distance/(distance+z);
+  const cx=200,cy=132;
+  rect(x,0,0,400,300,'#111832');
+  for(const side of [-1,1]){
+   for(const y of [-165,165])line(x,cx,cy,cx+side*250,cy+y,'#5266af',2);
+   line(x,cx,cy,cx+side*80,cy+165,'#4964a2',2);
+  }
+  // Only draw the frame edges, keeping the view through the middle open.
+  for(let i=16;i>=1;i--){
+   const s=scale(1.65*i),w=250*s,h=165*s;
+   x.strokeStyle=i%2?'#647adb':'#4255a1';x.lineWidth=10*s;
+   x.strokeRect(cx-w,cy-h,2*w,2*h);
+   rect(x,cx-66*s,cy-h-4*s,132*s,9*s,'#bbf6ff');
+   for(const side of [-1,1]){
+    rect(x,cx+side*w-4*s,cy-44*s,8*s,88*s,'#78e1fc');
+    rect(x,cx+side*150*s-24*s,cy+h-3*s,48*s,6*s,'#ffbd70');
+   }
+  }
+  const glow=x.createRadialGradient(181,110,3,cx,cy,46);
+  glow.addColorStop(0,'#ffe4a1');glow.addColorStop(.45,'#ff813a');glow.addColorStop(1,'#dc3420');
+  disk(x,cx,cy,46,glow);
+  rect(x,0,253,400,47,'#111832');
+ }
+ const {input:control,set}=slider(st,'Camera',draw,50);
+ control.oninput=()=>{manual=true;set(control.valueAsNumber/100)};
+ control.onchange=()=>{
+  phase=Math.asin(control.valueAsNumber/50-1);
+  manual=false;
+ };
+ c.onLive=live=>{if(live)phase=Math.asin(control.valueAsNumber/50-1)};
+ return (_,dt)=>{
+  if(manual)return;
+  phase+=dt*TAU/6;
+  const u=.5+.5*Math.sin(phase);
+  set(u);
+ };
+},{try:true,look:'Move the camera along its optical axis while changing focal length to keep the subject the same size. Let the background perspective change continuously.',still:'Hold the midpoint and allow manual camera positioning.'});
+add('Camera and editing','Match cut','A sunset cuts to a record. The central circle keeps its position and diameter.','Scene changes, visual metaphors','Canvas hard cut on aligned silhouettes',canvas,loopPlate((x,t)=>{
+ const vinyl=t%5>=2.5;
+ rect(x,0,0,400,300,vinyl?'#62bba8':'#f9c673');
+ if(vinyl){
+  disk(x,200,140,100,'#17182a');
+  for(let i=40;i<99;i+=5){x.strokeStyle='#363849';x.lineWidth=1;x.beginPath();x.arc(200,140,i,0,TAU);x.stroke()}
+  disk(x,200,140,36,'#ff4932');disk(x,200,140,6,'#fff3d3');
+  disk(x,344,54,19,'#182337');line(x,344,54,327,149,'#fff5df',8);line(x,327,149,283,189,'#fff5df',8);line(x,289,183,275,196,'#202434',14);
+ }else{
+  disk(x,200,140,100,'#ff4932');rect(x,0,240,400,60,'#224563');
+  for(let i=0;i<5;i++)rect(x,121+i*11+Math.sin(t*4+i)*9,244+i*11,150-22*i,5,'#ff965e');
+ }
+}),{look:'Cut directly between different scenes at a shared shape, size and screen position. Avoid fades or morphing.',still:'Hold the first scene.'});
+add('Layout and page','Mechanical object transformation','A compact satellite unfolds its panels and extends a sensor mast. The same parts return to their original positions.','Product demos, mechanisms, transforming icons','Canvas pivot rotations and staged telescoping motion',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#111a30');
+ const r=rng(19);for(let i=0;i<90;i++)disk(x,r()*400,r()*300,r()*1.2,'#9caed2');
+ const phase=.5-.5*Math.cos(t*TAU/7),u=Math.min(1,phase*1.6),v=Math.max(0,(phase-.6)*2.5);
+ rect(x,196,112-56*v,8,60,'#fbcb4c');disk(x,200,112-56*v,10,'#ff663b');
+ rect(x,152,109,96,100,'#f6c351');rect(x,159,116,82,86,'#c37527');
+ disk(x,200,159,32,'#e8eeee');disk(x,200,159,24,'#21304a');disk(x,192,152,8,'#8ae1e0');
+ for(const side of [-1,1]){
+  x.save();x.translate(200+side*46,159);x.scale(side,1);
+  const angle=(1-u)*Math.PI/2;
+  x.rotate(angle);
+  for(let k=0;k<2;k++){
+   rect(x,0,-37,62,74,'#cad8eb');
+   for(let a=0;a<3;a++)for(let b=0;b<4;b++)rect(x,4+a*19,-33+b*17,16,15,'#3555a4');
+   disk(x,0,0,5,'#ff763e');x.translate(62,0);x.rotate(-2*angle);
+  }
+  x.restore();
+ }
+},2),{look:'Keep all parts attached. Rotate them about physical hinges in sequence, then extend the final mechanism.',still:'Show the deployed configuration.'});
+add('Effects and simulation','Caustics','Rippling light collects in thin, drifting ridges on the pool floor.','Underwater surfaces, refracted light','Canvas refracted ray density from overlapping waves',['Canvas'],st=>{
+ const [c,x]=raw(st,240,180),img=x.createImageData(240,180),density=new Float32Array(43200);
+ let t=0;
+ function draw(){
+  density.fill(0);
+  for(let j=-12;j<192;j+=.5){
+   const b=6*Math.sin(j*.13+t);
+   for(let i=-12;i<252;i+=.5){
+    const wave=4*Math.sin(i*.104+j*.091-t),cross=3*Math.sin(i*.127-j*.135+t*.8);
+    const a=Math.floor(i+6*Math.sin(i*.147+t*.65)+wave+cross),y=Math.floor(j+b+wave-cross);
+    if(a>=0&&a<240&&y>=0&&y<180)density[a+y*240]++;
+   }
+  }
+  for(let i=0;i<43200;i++){
+   const v=Math.min(1,((density[i-1]||0)+(density[i+1]||0)+2*density[i]+(density[i-240]||0)+(density[i+240]||0))/122);
+   img.data.set([6+v*212,88+v*165+30*(1-i/43200),149+v*106,255],4*i);
+  }
+  x.putImageData(img,0,0);
+ }
+ draw();let wait=0;return (_,dt)=>{wait+=dt;if(wait>=.05){t+=wait*.68;wait=0;draw()}};
+},{still:'Freeze the light field at one wave phase.'});
+}
+
 /* ================= Mount ================= */
 const ICON_COPY='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="7" y="7" width="10" height="10"/><path d="M13 7V3H3v10h4"/></svg>';
 const ICON_DONE='<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M3.5 10.5l4.5 4.5 8.5-9"/></svg>';
@@ -4227,7 +4527,7 @@ G.forEach(g=>{const sec=document.createElement('section');sec.className='group';
   const P=g.key==='illustration'?'I':'M';let k=0;
   g.secs.forEach(s=>{const ss=document.createElement('section');ss.className='sec';ss.innerHTML=`<h3>${s.t}</h3>`;const grid=document.createElement('div');grid.className='grid';
     s.items.forEach(it=>{k++;const num=P+'-'+String(k).padStart(2,'0'),a=document.createElement('article');a.className='card sys-card sys-card--sm';
-      a.innerHTML=`<div class="stage sys-card__art"${it.try?'':` role="img" aria-label="${it.name} example"`}></div><div class="meta sys-card__body"><h4 class="sys-card__title">${it.name}</h4><p class="desc sys-card__text">${it.d}</p><dl><div><dt>Use for</dt><dd>${it.use}</dd></div><div><dt>Built with</dt><dd>${it.how}</dd></div></dl><div class="sys-card__foot"><ul class="tags">${it.tags.map(t=>`<li class="sys-tag sys-tag--white">${t}</li>`).join('')}${it.try?'<li class="sys-tag try">Interactive</li>':''}${isNew(it)?'<li class="sys-tag sys-tag--accent">New</li>':''}</ul><button type="button" class="sys-icon-btn sp-copy" aria-label="Copy the ${it.name} style as AI context" data-tip="Copy style">${ICON_COPY}</button></div></div>`;
+      a.innerHTML=`<div class="stage sys-card__art"${it.try?'':` role="img" aria-label="${it.name} example"`}></div><div class="meta sys-card__body"><h4 class="sys-card__title">${it.name}</h4><p class="desc sys-card__text">${it.d}</p><dl><div><dt>Use for</dt><dd>${it.use}</dd></div><div><dt>Built with</dt><dd>${it.how}</dd></div></dl><div class="sys-card__foot"><ul class="tags">${it.tags.map(t=>`<li class="sys-tag sys-tag--white">${t}</li>`).join('')}${it.try?'<li class="sys-tag try">Interactive</li>':''}${isNew(it)?'<li class="sys-tag sys-tag--accent">New</li>':''}</ul><div class="sp-actions"><button type="button" class="sys-icon-btn pick" aria-label="Select ${it.name}" aria-pressed="false" data-tip="Add to prompt"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 10H17M10 3V17" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" class="sys-icon-btn sp-copy" aria-label="Copy the ${it.name} style as AI context" data-tip="Copy style">${ICON_COPY}</button></div></div></div>`;
       grid.appendChild(a);const c={el:a,it,stage:a.firstElementChild,visible:false,live:false,inited:false,frame:null,onLive:null};
       if(it.stage)c.stage.innerHTML=it.stage;cards.push(c);byEl.set(a,c);});
     ss.appendChild(grid);sec.appendChild(ss);});
@@ -4255,11 +4555,11 @@ setPin();if('ResizeObserver' in window)new ResizeObserver(setPin).observe(pin);
 const navA=[...document.querySelectorAll('.sp-pin .sys-nav a')],secs=navA.map(a=>document.querySelector(a.getAttribute('href')));
 // a link that opens on a #section keeps it until the reader scrolls or clicks
 let hashSync=!location.hash;['wheel','touchmove','keydown','pointerdown'].forEach(t=>addEventListener(t,()=>{hashSync=true;},{once:true,passive:true}));
-const markNav=()=>{const y=pin.offsetHeight+80;let cur=null;secs.forEach((x,i)=>{if(x&&x.getBoundingClientRect().top<=y)cur=i;});
+const markNav=()=>{const y=pin.offsetHeight+80;let cur=null;secs.forEach((x,i)=>{if(x&&!x.hidden&&x.getBoundingClientRect().top<=y)cur=i;});
  if(innerHeight+scrollY>=document.documentElement.scrollHeight-2)cur=secs.length-1;   /* Limits is short: at the page end it's current even below the line */
  navA.forEach((a,i)=>{a.classList.toggle('is-current',i===cur);if(i===cur)a.setAttribute('aria-current','true');else a.removeAttribute('aria-current');});
  // the #section in the URL follows the scroll (no new history entries), so a copied link opens where you were
- const h=cur===null?'':navA[cur].getAttribute('href');if(hashSync&&location.hash!==h)history.replaceState(null,'',location.pathname+location.search+h);};
+ const h=cur===null?'':navA[cur].getAttribute('href');if(hashSync&&location.hash!==h)history.replaceState(null,'',new URL(location.href.split('#')[0]+h));};
 if('IntersectionObserver' in window){const sio=new IntersectionObserver(markNav,{threshold:[0,1],rootMargin:'0px 0px -50% 0px'});secs.forEach(x=>x&&sio.observe(x));
  secs.forEach(x=>x&&x.querySelectorAll('.g-head,.sec').forEach(h=>sio.observe(h)));}
 addEventListener('scrollend',markNav);
@@ -4281,14 +4581,96 @@ function apply(){const words=norm(q.value).split(/\s+/).filter(Boolean);let show
   cards.forEach(c=>{const ok=(f==='All'||(f==='Interactive'?!!c.it.try:f==='New'?isNew(c.it):c.it.tags.includes(f)))&&words.every(w=>c.text.includes(w));c.el.hidden=!ok;if(ok)shown++;setLive(c);});
   document.querySelectorAll('.sec').forEach(s=>{s.hidden=![...s.querySelectorAll('.card')].some(a=>!a.hidden);});
   document.querySelectorAll('.group').forEach(g=>{const vis=[...g.querySelectorAll('.card')].filter(a=>!a.hidden).length;g.querySelector('.g-n').textContent=vis+(vis===1?' style':' styles');g.hidden=vis===0;});
-  none.hidden=shown>0;}
+  none.hidden=shown>0;
+  secs.forEach((section,i)=>{
+    if(!section.classList.contains('group'))return;
+    const count=section.querySelector('.g-n').textContent.split(' ')[0];
+    navA[i].textContent=section.querySelector('h2').textContent+((f!=='All'||words.length)?' ('+count+')':'');
+    navA[i].setAttribute('aria-disabled',String(section.hidden));
+  });
+  markNav();
+}
 const fsel=document.getElementById('sp-f');
 // The filter and search live in the URL (?filter=new&q=glass) so a filtered view can be shared; a #section still works after it
-const url=()=>{const u=new URL(location.href);u.search='';if(f!=='All')u.searchParams.set('filter',f.toLowerCase());if(q.value.trim())u.searchParams.set('q',q.value.trim());history.replaceState(null,'',u);};
-{const sp=new URLSearchParams(location.search),opt=[...fsel.options].find(o=>o.value.toLowerCase()===(sp.get('filter')||'').toLowerCase());
+const url=()=>{const u=new URL(location.href);u.search='';if(f!=='All')u.searchParams.set('filter',f.toLowerCase());if(q.value.trim())u.searchParams.set('q',q.value.trim());if(u.protocol!=='file:')history.replaceState(null,'',u);};
+{const sp=new URLSearchParams(location.search),opt=[...fsel.options].find(o=>o.value.toLowerCase()===(sp.get('filter')||'new').toLowerCase());
   if(opt){f=fsel.value=opt.value;}if(sp.get('q'))q.value=sp.get('q');if(opt||sp.get('q'))apply();}
+// Jump within the filtered document even on a repeated click on the same fragment.
+navA.forEach((link,i)=>link.addEventListener('click',e=>{
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button>0)return;
+  e.preventDefault();
+  const target=secs[i];
+  if(target.hidden)return;
+  hashSync=true;
+  setPin();
+  target.scrollIntoView({block:'start',behavior:'instant'});
+  markNav();
+}));
 fsel.addEventListener('change',()=>{f=fsel.value;apply();url();});
 q.addEventListener('input',()=>{apply();url();});
+
+// Selection order sets priority within each group, independent of filters.
+const selected=new Set(),tray=document.querySelector('.mix'),choices=document.getElementById('choices'),
+  combine=document.getElementById('combine'),clearAll=document.getElementById('clear-all');
+let resetLabel;
+function promptForSelection(){
+  const lines=['Apply these styles together to the requested subject in one coherent composition. Keep the same geometry, palette and visual hierarchy throughout.'];
+  for(const [group,title] of [['illustration','Appearance'],['motion','Motion and interaction']]){
+    const groupCards=[...selected].filter(c=>c.el.closest('.group').id===group);
+    if(!groupCards.length)continue;
+    lines.push('',title);
+    groupCards.forEach(({it},i)=>{
+      lines.push((i?'Layer in ':'Start with ')+it.name+'. '+(it.look||it.d),
+        ...[it.ctx,it.build||it.how,it.params,it.limits].filter(Boolean));
+      if(it.still)lines.push('Reduced motion: '+it.still);
+    });
+  }
+  lines.push('', 'If directions conflict, prioritize the first style in each section. Apply motion to the same elements and preserve legibility. Draw in code using SVG, CSS, canvas or WebGL without image files. Respect reduced motion and keep interactive controls usable.');
+  return lines.join('\n');
+}
+function syncSelection(){
+  clearTimeout(resetLabel);
+  tray.hidden=!selected.size;
+  combine.textContent='Copy prompt ('+selected.size+')';
+  choices.replaceChildren();
+  for(const c of selected){
+    const chip=document.createElement('button');
+    chip.textContent=c.it.name;
+    chip.setAttribute('aria-label','Remove '+c.it.name);
+    const x=document.createElement('span');x.textContent='×';chip.append(x);
+    chip.onclick=()=>{
+      const index=[...choices.children].indexOf(chip);
+      selected.delete(c);syncSelection();
+      (choices.children[index]||choices.lastElementChild||(!c.el.hidden?c.pick:q)).focus({preventScroll:true});
+    };
+    choices.append(chip);
+  }
+  for(const c of cards){
+    const active=selected.has(c);
+    c.el.classList.toggle('picked',active);
+    c.pick.setAttribute('aria-pressed',String(active));
+    c.pick.dataset.tip=active?'Remove from prompt':'Add to prompt';
+    c.pick.innerHTML=active?ICON_DONE:plus;
+  }
+}
+const plus=main.querySelector('.pick').innerHTML;
+for(const c of cards){
+  c.pick=c.el.querySelector('.pick');
+  c.pick.onclick=()=>{
+    const adding=!selected.has(c);
+    if(adding)selected.add(c);else selected.delete(c);
+    syncSelection();
+    if(adding)choices.scrollLeft=choices.scrollWidth;
+  };
+}
+clearAll.onclick=()=>{selected.clear();syncSelection();q.focus({preventScroll:true});};
+combine.onclick=async()=>{
+  const prompt=promptForSelection(),ok=await copyText(prompt);
+  if(prompt!==promptForSelection())return;
+  combine.textContent=ok?'Copied ✓':'Copy failed';
+  clearTimeout(resetLabel);
+  resetLabel=setTimeout(()=>{combine.textContent='Copy prompt ('+selected.size+')';},1800);
+};
 
 // The copied text is about the style, never the example's subject: a specimen whose card text names its subject (a bird, a fish)
 // or a demo step ("Tap to…") carries look: and build: lines written for any subject, and its ctx is written the same way.
@@ -4308,12 +4690,12 @@ function contextFor(c){const el=c.el,dd=el.querySelectorAll('dd'),grp=el.closest
     `Technique: ${c.it.tags.join(', ')}${c.it.try?' (interactive)':''}`,
     'Draw it in code (SVG, CSS, canvas or WebGL), with no image files.'].filter(Boolean).join('\n');}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true;}catch(e){
-  const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';document.body.appendChild(ta);ta.select();
-  let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();return ok;}}
+  const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';const prev=document.activeElement;document.body.appendChild(ta);ta.select();
+  let ok=false;try{ok=document.execCommand('copy');}catch(_){}ta.remove();prev?.focus({preventScroll:true});return ok;}}
 cards.forEach(c=>{const b=c.el.querySelector('.sp-copy');if(!b)return;
   b.addEventListener('click',async()=>{const ok=await copyText(contextFor(c));b.innerHTML=ok?ICON_DONE:ICON_COPY;b.dataset.tip=ok?'Copied':'Copy failed';b.classList.add('is-done');
     clearTimeout(b._t);b._t=setTimeout(()=>{b.innerHTML=ICON_COPY;b.dataset.tip='Copy style';b.classList.remove('is-done');},1600);});});
-q.addEventListener('keydown',e=>{if(e.key==='Escape'&&q.value){q.value='';apply();}});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'&&q.value){q.value='';apply();url();}});
 })();
 </script>
 
