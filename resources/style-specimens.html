@@ -1124,12 +1124,21 @@ const G=[
 ]},
 {t:'Print and texture',items:[
 {name:'Duotone',d:'An image remapped to two inks, dark for shadows and bright for highlights.',use:'Unifying mixed photography, editorial headers',how:'Luminance mapped to a two-color ramp per pixel; an SVG feColorMatrix filter does the same',tags:['Canvas'],
- init(st){const [c,x]=cv(st),n=perlin(23),r=rng(24);const sky=x.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#d6d6d6');sky.addColorStop(1,'#8a8a8a');x.fillStyle=sky;x.fillRect(0,0,400,300);
-  x.fillStyle='#fff';x.beginPath();x.arc(285,95,42,0,TAU);x.fill();
-  [200,155,105,55].forEach((gv,k)=>{const base=150+k*36;x.fillStyle=`rgb(${gv},${gv},${gv})`;x.beginPath();x.moveTo(0,300);for(let px=0;px<=400;px+=4)x.lineTo(px,base-(fbm(n,px*.008+k*7,k*3,4)+.5)*70*(1-k*.15));x.lineTo(400,300);x.closePath();x.fill();});
-  const im=x.getImageData(0,0,c.width,c.height),d=im.data,A=[27,31,94],B=[255,111,97];
-  for(let i=0;i<d.length;i+=4){let t=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255;t=Math.min(1,Math.max(0,t+(r()-.5)*.08));d[i]=A[0]+(B[0]-A[0])*t;d[i+1]=A[1]+(B[1]-A[1])*t;d[i+2]=A[2]+(B[2]-A[2])*t;}
-  x.putImageData(im,0,0);}},
+ init(st){const [c,x]=cv(st),r=rng(9);
+  const tri=pts=>{x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath()};
+  const g=x.createLinearGradient(0,0,0,300);g.addColorStop(0,'#3c3c3c');g.addColorStop(.55,'#cfcfcf');g.addColorStop(1,'#a8a8a8');x.fillStyle=g;x.fillRect(0,0,400,300);
+  const s=x.createRadialGradient(268,112,4,268,112,120);s.addColorStop(0,'#fff');s.addColorStop(.25,'#f4f4f4');s.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=s;x.fillRect(0,0,400,300);
+  x.fillStyle='#fff';x.beginPath();x.arc(268,112,36,0,TAU);x.fill();
+  const ridge=(base,amp,ph,tone,haze)=>{x.beginPath();x.moveTo(0,300);for(let i=0;i<=40;i++)x.lineTo(i*10,base+amp*Math.sin(i*.31+ph)+amp*.5*Math.sin(i*.83+ph*2));x.lineTo(400,300);x.closePath();
+   const gr=x.createLinearGradient(0,base-amp,0,base+70);gr.addColorStop(0,`rgb(${tone},${tone},${tone})`);gr.addColorStop(1,`rgb(${haze},${haze},${haze})`);x.fillStyle=gr;x.fill()};
+  ridge(148,16,0,176,214);ridge(172,18,2,128,190);ridge(200,16,4,84,160);
+  x.fillStyle='#2a2a2a';x.fillRect(0,236,400,64);
+  for(let i=0;i<13;i++){const px=8+i*31+r()*12,h=40+r()*34;for(let k=0;k<3;k++){tri([[px,236-h+k*h*.26],[px-14-k*2,236-h*.42+k*h*.26+h*.12],[px+14+k*2,236-h*.42+k*h*.26+h*.12]]);x.fillStyle='#1b1b1b';x.fill()}}
+  const im=x.getImageData(0,0,c.width,c.height),d=im.data,A=[20,22,110],B=[255,142,92];
+  for(let i=0;i<d.length;i+=4){const l=(d[i]*.3+d[i+1]*.59+d[i+2]*.11)/255;for(let k=0;k<3;k++)d[i+k]=A[k]+(B[k]-A[k])*l}
+  x.putImageData(im,0,0);
+  const rb=x.createLinearGradient(24,0,376,0);rb.addColorStop(0,'rgb(20,22,110)');rb.addColorStop(1,'rgb(255,142,92)');
+  x.fillStyle='#fff';x.fillRect(20,270,360,18);x.fillStyle=rb;x.fillRect(23,273,354,12);}},
 {name:'CMY halftone',d:'Three ink screens at different angles, dot size carrying the tone.',use:'Pop-art treatments, print nostalgia, comics',how:'Canvas dots on rotated grids with multiply blending',tags:['Canvas'],
  init(st){const [c,x]=cv(st);x.fillStyle='#F7EACD';x.fillRect(0,0,400,300);x.globalCompositeOperation='multiply';
   const g=(px,py,cx,cy,s)=>Math.exp(-((px-cx)**2+(py-cy)**2)/(2*s*s));
@@ -1234,18 +1243,27 @@ const G=[
    ${INKS.map(([k,,c,tr])=>`<g class="ssp-ink" data-ink="${k}" fill="${c}" filter="url(#ssp-t)" style="mix-blend-mode:multiply"${tr?` transform="${tr}"`:''}>${PL[k]}</g>`).join('')}</svg>
    <div class="ssp-c" role="group" aria-label="Ink plates"><span class="ssp-h">Plates</span>${INKS.map(([k,n,c])=>`<button type="button" class="ssp-b" aria-pressed="true" data-k="${k}"><i style="background:${c}"></i>${n}</button>`).join('')}</div></div>`;
   st.querySelectorAll('.ssp-b').forEach(b=>b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));st.querySelector(`.ssp-ink[data-ink="${b.dataset.k}"]`).style.display=on?'':'none';}));}},
-{name:'Embossing and debossing',added:'2026-11-12',d:'A mark raised out of the paper or pressed into it, shown only by light and shadow, with no ink.',use:'Stationery, packaging, premium cards, quiet logos on paper',how:'SVG lighting: the blurred mark is a height map for feDiffuseLighting. A negative surface scale turns the raise into a press',tags:['SVG'],
+{name:'Embossing and debossing',added:'2026-11-12',d:'A mark raised out of the paper or pressed into it, shown only by light and shadow, with no ink.',use:'Stationery, packaging, premium cards, quiet logos on paper',how:'Canvas drop shadows and inner shadows: a dark shadow and a white highlight, offset in opposite directions, from one light at the top left',tags:['Canvas'],
  ctx:'There is no ink: the mark exists only as light and shadow on the paper. With one light from the top left, the raised mark is bright on its top-left edges and shadowed on the bottom right; the pressed mark swaps them, which is what tells the eye it is sunk into the sheet. Flat paper around and inside the mark stays exactly the paper color.',
- init(st){const PA='#E9E3D6',MO='font-family="JetBrains Mono, monospace" font-weight="500"';
-  const star=(cx,cy,R,r)=>{let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,q=i%2?r:R;p+=(i?'L':'M')+(cx+Math.cos(a)*q).toFixed(1)+' '+(cy+Math.sin(a)*q).toFixed(1);}return p+'Z';};
-  // flat paper lights to sin(38°); k1 = 1/sin(38°) brings it back to the paper color exactly
-  const filt=(id,s,x)=>`<filter id="${id}" filterUnits="userSpaceOnUse" x="${x}" y="40" width="180" height="180" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="2.6" result="h"/><feDiffuseLighting in="h" surfaceScale="${s}" diffuseConstant="1" lighting-color="#fff" result="d"><feDistantLight azimuth="225" elevation="38"/></feDiffuseLighting><feFlood flood-color="${PA}" result="p"/><feComposite in="d" in2="p" operator="arithmetic" k1="1.624" k2="0" k3="0" k4="0"/></filter>`;
-  const mark=(cx,id)=>`<g filter="url(#${id})"><circle cx="${cx}" cy="130" r="56" fill="none" stroke="#000" stroke-width="9"/><path d="${star(cx,130,33,14)}" fill="#000"/></g>`;
-  const lab=(cx,a,b)=>`<text x="${cx}" y="226" text-anchor="middle" font-size="11" letter-spacing="2" fill="#5F584A" ${MO}>${a}</text><text x="${cx}" y="242" text-anchor="middle" font-size="9.5" fill="#8A8272" ${MO}>${b}</text>`;
-  st.innerHTML=svg(`<defs>${filt('ebm-up',2.6,16)}${filt('ebm-dn',-2.6,204)}<filter id="ebm-f" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="2"/><feColorMatrix type="matrix" values="0 0 0 0 .3  0 0 0 0 .26  0 0 0 0 .2  0 0 0 .16 0"/></filter></defs>
-   <rect width="400" height="300" fill="${PA}"/>${mark(106,'ebm-up')}${mark(294,'ebm-dn')}${lab(106,'EMBOSSED','raised')}${lab(294,'DEBOSSED','pressed in')}
-   <g stroke="#8A8272" stroke-width="1.3" stroke-linecap="round" fill="none"><circle cx="26" cy="24" r="5"/><path d="M26 13v3M26 32v3M15 24h3M34 24h3M18.2 16.2l2.1 2.1M31.7 29.7l2.1 2.1M18.2 31.8l2.1-2.1M31.7 18.3l2.1-2.1M40 38l12 12M52 44v6h-6"/></g><text x="60" y="28" font-size="9" letter-spacing="1.5" fill="#8A8272" ${MO}>LIGHT</text>
-   <rect width="400" height="300" filter="url(#ebm-f)"/>`);}},
+ init(st){const [c,x]=cv(st),paper='#d9d1bf',r=rng(4);
+  x.fillStyle=paper;x.fillRect(0,0,400,300);
+  for(let i=0;i<2200;i++){x.fillStyle=r()<.5?'rgba(120,100,70,.10)':'rgba(255,255,255,.22)';x.fillRect(r()*400,r()*300,1.4,1.4)}
+  const star=(cx,cy,R,q)=>{for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,m=i%2?q:R;i?x.lineTo(cx+m*Math.cos(a),cy+m*Math.sin(a)):x.moveTo(cx+m*Math.cos(a),cy+m*Math.sin(a))}x.closePath()};
+  const seal=()=>{x.moveTo(114+72,150);x.arc(114,150,72,0,TAU);x.moveTo(114+60,150);x.arc(114,150,60,0,TAU);star(114,150,44,18)};
+  const emblem=()=>{x.moveTo(292+64,150);x.arc(292,150,64,0,TAU);x.moveTo(292+52,150);x.arc(292,150,52,0,TAU);
+   x.moveTo(292,112);x.lineTo(324,150);x.lineTo(292,188);x.lineTo(260,150);x.closePath();for(let i=0;i<3;i++)x.rect(272,138+i*12,40,5)};
+  const raised=sub=>{
+   x.save();x.shadowColor='rgba(70,52,28,.6)';x.shadowBlur=10;x.shadowOffsetX=6;x.shadowOffsetY=7;x.fillStyle=paper;x.beginPath();sub();x.fill('evenodd');x.restore();
+   x.save();x.shadowColor='rgba(255,255,255,.95)';x.shadowBlur=8;x.shadowOffsetX=-5;x.shadowOffsetY=-5;x.fillStyle=paper;x.beginPath();sub();x.fill('evenodd');x.restore();
+   const g=x.createLinearGradient(40,70,190,230);g.addColorStop(0,'#e9e2d2');g.addColorStop(1,'#cfc6b2');x.fillStyle=g;x.beginPath();sub();x.fill('evenodd');
+  };
+  const deboss=sub=>{
+   x.save();x.beginPath();sub();x.clip('evenodd');x.fillStyle='#cdc4b0';x.fillRect(0,0,400,300);
+   x.shadowColor='rgba(50,36,18,.75)';x.shadowBlur=8;x.shadowOffsetX=5;x.shadowOffsetY=6;
+   x.beginPath();x.rect(-80,-80,560,460);sub();x.fillStyle='#000';x.fill('evenodd');x.restore();
+   x.save();x.beginPath();x.rect(-80,-80,560,460);sub();x.clip('evenodd');x.translate(1.8,2);x.beginPath();sub();x.strokeStyle='rgba(255,255,255,.95)';x.lineWidth=2.4;x.stroke();x.restore();
+  };
+  raised(seal);deboss(emblem);}},
 {name:'Paper marbling',look:'Bands of ink floated on water, then combed into chevrons and feathered waves, with flat color and soft edges.',added:'2026-11-12',d:'Pigments floated on liquid swirl into flowing veins and feathered patterns that transfer to a surface.',use:'Endpapers, packaging, craft and luxury brands, backgrounds',how:'Canvas pixel loop: stripes of color pushed through comb and wave displacements, each one a formula',tags:['Canvas'],
  ctx:'Every pattern starts as plain bands of ink. Combs drag tines through them, pulling hardest right at each tine and less with distance, so the bands stretch into chevrons and feathers; a gentle wave runs over the result. Colors stay flat and few, edges stay soft, and nothing repeats exactly.',
  init(st){const W=800,H=600,[c,x]=raw(st,W,H),im=x.createImageData(W,H),d=im.data;
