@@ -1149,7 +1149,19 @@ const G=[
  stage:svg('<defs><linearGradient id="gbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBC2A2"/><stop offset="1" stop-color="#B9A7E8"/></linearGradient><radialGradient id="gsun" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#FFF1B8"/><stop offset="1" stop-color="#FF8A5B"/></radialGradient><linearGradient id="ghl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B5BD1"/><stop offset="1" stop-color="#3B2E8C"/></linearGradient><linearGradient id="ghl2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F07167"/><stop offset="1" stop-color="#B23A48"/></linearGradient><filter id="grn" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="300"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="3" stitchTiles="stitch" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.9 0 0 0 -0.25" result="a"/><feComposite in="a" in2="SourceGraphic" operator="in" result="g"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="g"/></feMerge></filter></defs><g filter="url(#grn)"><rect width="400" height="300" fill="url(#gbg)"/><circle cx="210" cy="138" r="70" fill="url(#gsun)"/><path d="M0 230 C90 170 170 200 230 215 S350 180 400 200 V300 H0Z" fill="url(#ghl)"/><path d="M0 262 C120 232 210 282 400 246 V300 H0Z" fill="url(#ghl2)"/></g>')},
 {name:'Stipple',d:'The density of individual dots controls tone. Closely spaced dots create deeper shadows.',use:'Scientific or editorial portraits, product sketches',how:'Canvas rejection sampling against a shading function',tags:['Canvas'],
  init(st){const [c,x]=cv(st);x.fillStyle='#F7EACB';x.fillRect(0,0,400,300);x.fillStyle='#1F2433';const r=rng(2);x.beginPath();
-  for(let i=0;i<30000;i++){const px=r()*400,py=r()*300,d=shade(px,py);if(r()<d*d*.55){x.moveTo(px+.9,py);x.arc(px,py,.9,0,TAU);}}x.fill();}},
+  const cx=178,cy=134,R=98,Lx=-.5,Ly=-.62,Lz=.6,M=Math.hypot(Lx,Ly,Lz),gs=2.5,seen=new Map();
+  const tone=(px,py)=>{
+   const dx=(px-cx)/R,dy=(py-cy)/R,q=dx*dx+dy*dy;
+   if(q<1){const z=Math.sqrt(1-q),lit=Math.max(0,(dx*Lx+dy*Ly+z*Lz)/M);return Math.min(1,Math.max(.06,1-lit*1.05)+.16*Math.pow(1-z,3))}
+   const sx=(px-(cx+78))/112,sy=(py-(cy+95))/20,sh=sx*sx+sy*sy;
+   return sh<1&&py>cy+78?.95*(1-sh*.6):0;
+  };
+  for(let i=0;i<60000;i++){
+   const px=r()*400,py=r()*300;if(r()>Math.pow(tone(px,py),1.1))continue;
+   const gx=px/gs|0,gy=py/gs|0;let ok=true;
+   for(let u=-1;u<=1&&ok;u++)for(let v=-1;v<=1&&ok;v++){const o=seen.get((gx+u)+','+(gy+v));if(o&&Math.hypot(o[0]-px,o[1]-py)<gs)ok=false}
+   if(!ok)continue;seen.set(gx+','+gy,[px,py]);x.moveTo(px+1.05,py);x.arc(px,py,1.05,0,TAU);
+  }x.fill();}},
 {name:'Crosshatch',d:'Engraving-style shading from layered line directions.',use:'Vintage, literary or banknote-like treatments',how:'Canvas lines clipped by shading thresholds per angle',tags:['Canvas'],
  init(st){const [c,x]=cv(st);x.fillStyle='#F7EACB';x.fillRect(0,0,400,300);x.strokeStyle='#1F2433';x.lineWidth=.75;
   const L=[[Math.PI/4,.18],[-Math.PI/4,.42],[0,.62],[Math.PI/2,.8]],sp=4.2;
