@@ -5511,12 +5511,16 @@ plate(graphic,'Trompe-l’œil','Perspective, shading and cast shadows make a fl
  disk(x,201,50,6.5,'#a9adb3');disk(x,199,48,2.4,'#f1f3f5');
  x.restore();
  x.save();x.translate(232,150);tilt(.5);x.scale(1.35,1.35);
- x.fillStyle='#00000030';x.beginPath();x.ellipse(5,7,10,5,0,0,TAU);x.fill();
- x.strokeStyle='#1b1b1b';x.lineWidth=1;
- for(const d of [-1,1])for(const k of [-5,0,5]){x.beginPath();x.moveTo(k,0);x.lineTo(k+d*3,d*9+(k>0?3:-1));x.stroke()}
- x.fillStyle='#ffffff66';x.strokeStyle='#52606c';x.beginPath();x.ellipse(-7,-6,12,5,-.55,0,TAU);x.fill();x.stroke();
- x.beginPath();x.ellipse(-7,6,12,5,.55,0,TAU);x.fill();x.stroke();
- oval(x,0,0,10,5,'#181818');disk(x,10,0,4,'#242424');disk(x,12,-2,1.8,'#a62b22');disk(x,12,2,1.8,'#a62b22');oval(x,-2,-1.5,5,1.4,'#ffffff44');
+ x.fillStyle='#00000030';x.beginPath();x.ellipse(3,7,14,6,0,0,TAU);x.fill();
+ x.strokeStyle='#1b1b1b';x.lineWidth=1;x.lineJoin='round';
+ for(const d of [-1,1])for(const k of [5,1,-3]){x.beginPath();x.moveTo(k+1,d*3);x.lineTo(k+(k>0?3:k<0?-4:0),d*8);x.lineTo(k+(k>0?7:k<0?-7:2),d*12);x.stroke()}
+ oval(x,-7,0,9,5.6,'#181818');oval(x,2,0,6,5.2,'#242424');oval(x,-8,-2,5,1.3,'#ffffff40');
+ for(const d of [-1,1]){
+  x.save();x.translate(-8,d*5.8);x.rotate(-d*.38);
+  x.fillStyle='rgba(255,255,255,.5)';x.strokeStyle='rgba(70,90,105,.8)';x.lineWidth=.8;x.beginPath();x.ellipse(0,0,11.5,4.4,0,0,TAU);x.fill();x.stroke();
+  x.beginPath();x.moveTo(-9,0);x.lineTo(9,0);x.strokeStyle='rgba(70,90,105,.45)';x.stroke();x.restore();
+ }
+ disk(x,10,0,4,'#2a2a2a');disk(x,11.6,-2.3,1.9,'#a62b22');disk(x,11.6,2.3,1.9,'#a62b22');
  x.restore();
 });
 plate(print,'Sgraffito','A scratched upper coat reveals a second layer of color beneath it.','Decorative ceramics, mural finishes','Layered pigment and carved channels',(x,r)=>{
