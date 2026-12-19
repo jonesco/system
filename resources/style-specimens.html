@@ -917,7 +917,7 @@ function glStageU(st,frag,w,h,names){if(!hasGL())return null;const c=document.cr
 const ptr=(st,e)=>{const b=st.getBoundingClientRect();return [(e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*300];};
 /* ================= Specimens ================= */
 // The newest batch. Specimens with this added date show a New tag and the New filter; set it to the next batch's date when adding more.
-const NEW_BATCH='2026-12-18-d',isNew=it=>(it.batch||it.added)===NEW_BATCH;
+const NEW_BATCH='2026-12-18-e',isNew=it=>(it.batch||it.added)===NEW_BATCH;
 const G=[
 {key:'illustration',title:'Illustration',intro:'Pictures and surfaces. A few drift gently when motion is on, but the look is the point.',secs:[
 {t:'Vector and graphic',items:[
@@ -5360,6 +5360,684 @@ fourth(effects,'Newton’s cradle','The outer balls alternate swings as an impac
 },.39),{look:'Swing identical suspended spheres through circular arcs. At contact, stop the incoming sphere and transfer the motion to the opposite end of the row.',still:'Show one outer sphere raised.'});
 
 
+
+// Remaining techniques from the original inventory.
+{
+const batch='2026-12-18-e',surface='Interface surfaces',frames='Character and frame',timing='Timing and principles';
+const red='#e74d33',blue='#194cac',gold='#ffc850',teal='#14786f',black='#141414',white='#fff9e7';
+const path=(x,points,col,w=2)=>{
+ x.beginPath();points.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.strokeStyle=col;x.lineWidth=w;x.stroke();
+};
+const oval=(x,a,b,w,h,color,angle=0)=>{x.fillStyle=color;x.beginPath();x.ellipse(a,b,w,h,angle,0,TAU);x.fill()};
+const ring=(x,a,b,r,c,w=2)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();x.arc(a,b,r,0,TAU);x.stroke()};
+const bg=(x,color)=>rect(x,0,0,400,300,color);
+const word=(x,text,a,b,size,color,angle=0,width=355)=>{
+ x.save();x.translate(a,b);x.rotate(angle);x.font='900 '+size+'px Arial, sans-serif';x.textAlign='center';x.fillStyle=color;x.fillText(text,0,0,width);x.restore();
+};
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+const mix=(a,b,u)=>a+(b-a)*u;
+const wave=t=>(1-Math.cos(TAU*t))/2;
+const clamp=v=>Math.max(0,Math.min(1,v));
+function plate(section,name,d,use,how,draw,options={}){
+ add(section,name,d,use,how,options.try?canvas:['Canvas'],st=>{
+  const [,x]=cv(st);draw(x,rng(519),st);
+ },{batch,...options});
+}
+function motion(section,name,d,use,how,start,render,still){
+ add(section,name,d,use,how,canvas,loopPlate(render,start),{batch,still});
+}
+plate(period,'International Typographic Brutalism','Oversized lettering collides with exposed columns, crop marks and blunt rules.','Cultural posters, exhibition programs','Clipped heavy type and explicit column guides',x=>{
+ bg(x,'#dfff27');
+ for(let i=0;i<7;i++)line(x,20+60*i,0,20+60*i,300,black,1);
+ word(x,'FORM',189,123,162,black,0,454);word(x,'FOLLOWS',208,224,119,black,0,450);
+ rect(x,0,239,400,47,black);label(x,'05 / 24     PUBLIC LECTURE     ROOM 31',200,269,white,15);
+});
+plate(period,'Futurism','Repeated contours, tapered wedges and diagonals describe several moments in one picture.','Sports graphics, racing, performance','Transformed silhouettes with sequential offsets',x=>{
+ bg(x,'#f1d69e');poly(x,[[0,266],[400,24],[400,112]],red);
+ for(let i=0;i<7;i++){
+  const a=62+i*39,b=163-i*10;
+  x.globalAlpha=.17+.135*i;
+  disk(x,a+25,b-32,16,ink);
+  poly(x,[[a+17,b-19],[a+31,b-8],[a-19,b+37],[a-65,b+47]],ink);
+  path(x,[[a-2,b+19],[a+34,b+26],[a+4,b+90]],ink,12);
+  path(x,[[a+11,b],[a-35,b-4],[a-68,b+18]],ink,9);
+  path(x,[[a-9,b+32],[a-53,b+79],[a-120,b+68]],ink,10);
+ }
+ x.globalAlpha=1;poly(x,[[0,272],[400,179],[400,203]],red);
+});
+plate(period,'Ulm School','A strict module governs form, spacing and alignment across a family of symbols.','Wayfinding, pictograms, product systems','Repeated geometric primitives on a modular grid',x=>{
+ bg(x,'#efeee6');
+ for(let j=0;j<3;j++)for(let i=0;i<4;i++){
+  x.save();x.translate(65+i*90,60+j*90);rect(x,-40,-40,80,80,i===2&&j===1?red:ink);
+  x.rotate(i*TAU/4);disk(x,0,-16,8,white);
+  path(x,[[-21,15],[0,-2],[21,15]],white,7);
+  if(j===1)line(x,0,-3,0,26,white,7);
+  if(j===2)line(x,-22,24,22,24,white,6);x.restore();
+ }
+});
+plate(period,'Swiss Punk','Break a disciplined grid with layered text, diagonal baselines and unexpected scale shifts.','Music flyers, experimental publishing','Rotated text layers and overprinted geometry',x=>{
+ bg(x,'#ece5d4');for(let i=0;i<9;i++)line(x,0,28+i*31,400,28+i*31,'#a6a6a1',1);
+ disk(x,255,139,98,'#ee503b');word(x,'WAVE',196,151,110,black,-.31,380);
+ word(x,'NEUE',166,207,68,blue,.14);word(x,'79',334,255,88,white,-.43);
+ label(x,'BASEL    /    NR. 04',105,31,black);rect(x,14,261,180,9,black);
+});
+plate(period,'Acid graphics','Warped lettering sits on high-contrast fluorescent surfaces with distorted wire grids.','Club posters, electronic music visuals','Sinusoidal mesh and sliced type displacement',x=>{
+ bg(x,'#230857');for(let i=-6;i<24;i++)path(x,seq(81,j=>[j*5,i*17+37*Math.sin(j*.09+i*.18)]),'#ec46ff',2);
+ const c=document.createElement('canvas');c.width=400;c.height=180;
+ word(c.getContext('2d'),'ACID',200,146,164,'#d4ff23');
+ for(let i=0;i<400;i++)x.drawImage(c,i,0,1,180,i,53+22*Math.sin(i*.039),1,180);
+});
+plate(print,'Grunge','Broken letter edges, scratches and missing ink expose the substrate.','Album art, gig posters, distressed labels','Seeded abrasion masks and offset text',(x,r)=>{
+ bg(x,'#c8b790');x.save();x.translate(200,150);x.rotate(-.11);rect(x,-178,-89,356,178,black);
+ word(x,'NOISE',0,34,103,'#e7d4ad');rect(x,-159,51,318,11,red);x.restore();
+ for(let i=0;i<7500;i++)rect(x,r()*400,r()*300,r()**6*11+1,r()*2.6,r()>.24?'#c8b790':black);
+ for(let i=0;i<35;i++){const a=r()*400;line(x,a,0,a-66,300,'#dbc69a80',r()*1.6)}
+});
+plate(period,'Folk art','Mirrored birds and floral sprigs fill the field with flat, hand-shaped ornament.','Textiles, book covers, decorative prints','Reflected silhouettes and radial petal motifs',x=>{
+ bg(x,'#113e40');
+ const flower=(a,b,r)=>{for(let i=0;i<8;i++){const t=i*TAU/8;oval(x,a+r*Math.cos(t),b+r*Math.sin(t),r*.72,r*.37,red,t)}disk(x,a,b,r*.58,gold)};
+ line(x,200,82,200,265,cream,4);flower(200,65,25);
+ for(const side of [-1,1]){
+  x.save();x.translate(200,0);x.scale(side,1);
+  poly(x,[[78,188],[170,121],[158,205]],'#82ac89');oval(x,95,180,51,35,cream,-.2);
+  disk(x,58,145,24,cream);poly(x,[[36,136],[18,147],[38,152]],gold);disk(x,51,141,4,ink);
+  oval(x,101,180,34,15,red,-.25);oval(x,96,180,21,6,gold,-.25);
+  line(x,0,256,132,247,'#82ac89',4);flower(143,245,15);flower(125,64,18);
+  for(let i=0;i<4;i++)oval(x,18+i*27,239,13,6,'#82ac89',.8);x.restore();
+ }
+},{look:'Use bilateral symmetry, stylized natural silhouettes, limited flat colors and dense repeating ornaments.'});
+plate(graphic,'Trompe-l’œil','Cast shadows and a continuous grid make a folded strip appear to lift off the page.','Posters, dimensional lettering, spatial illusions','Projected folds with contact shadows and shared edges',x=>{
+ bg(x,'#ece5d5');
+ for(let i=0;i<21;i++){line(x,i*20,0,i*20,300,'#bbb9af',1);line(x,0,i*20,400,i*20,'#bbb9af',1)}
+ for(let i=0;i<24;i++)poly(x,[[57,220],[144+i,100+i*2],[221,207],[288+i,90+i*2],[373,215]],'#372e2110');
+ const pts=[[35,212],[119,55],[195,202],[267,45],[341,211]];
+ for(let i=0;i<4;i++){const [a,b]=pts[i],[c,d]=pts[i+1];poly(x,[[a,b],[a+37,b],[c+37,d],[c,d]],i%2?'#883323':'#fb6034')}
+});
+plate(print,'Sgraffito','A scratched upper coat reveals a second layer of color beneath it.','Decorative ceramics, mural finishes','Layered pigment and carved channels',(x,r)=>{
+ bg(x,'#a84c34');disk(x,200,150,137,'#f1bf6c');disk(x,200,150,130,'#194842');
+ for(let i=0;i<5000;i++){const a=r()*400,b=r()*300;if(Math.hypot(a-200,b-150)<128)rect(x,a,b,1.4,1.4,'#e9a35666')}
+ for(let i=0;i<18;i++){
+  x.save();x.translate(200,150);x.rotate(TAU*i/18);
+  for(let j=0;j<3;j++)path(x,seq(35,k=>[Math.sin(k*Math.PI/34)*(12-j*4),-32-k*2.32]),'#f6bf73',2.5);
+  line(x,0,-31,0,-111,'#f6bf73',2);disk(x,0,-120,4,'#f6bf73');x.restore();
+ }ring(x,200,150,22,'#f6bf73',5);
+});
+plate(print,'Papercut silhouette','Fine openings cut through a single sheet while narrow bridges hold the image together.','Invitations, stencil art, packaging','Connected silhouettes with punched negative space',x=>{
+ bg(x,'#92282c');disk(x,200,150,131,cream);
+ for(const s of [-1,1]){
+  x.save();x.translate(200,150);x.scale(s,1);
+  path(x,[[0,133],[66,73],[78,3],[41,-70],[0,-137]],'#92282c',9);
+  for(let i=0;i<7;i++){
+   const a=69-Math.abs(i-3)*12,b=83-i*29;
+   line(x,a,b,a+46,b-25,'#92282c',5);oval(x,a+34,b-20,24,10,'#92282c',-.5);
+   oval(x,a-8,b-10,23,9,'#92282c',.8);
+  }x.restore();
+ }
+ line(x,200,18,200,284,'#92282c',6);disk(x,200,150,33,'#92282c');disk(x,200,150,21,cream);
+});
+plate(graphic,'Silhouette illustration','A single solid contour carries the pose and identity without any internal marks.','Icons, posters, wayfinding','Filled outlines against a contrasting sky',x=>{
+ bg(x,'#ff994c');disk(x,264,126,104,'#ffe39a');
+ poly(x,[[0,239],[111,218],[255,225],[400,189],[400,300],[0,300]],ink);
+ oval(x,182,163,68,28,ink);oval(x,234,136,17,42,ink,.5);oval(x,264,108,27,12,ink,.24);
+ for(const a of [137,163,207,225])path(x,[[a,165],[a-8,198],[a+2,231]],ink,8);
+ for(const s of [-1,1]){
+  path(x,[[251,110],[244+s*25,76],[250+s*42,38]],ink,5);
+  for(let i=0;i<3;i++)line(x,244+s*(25+i*5),76-i*11,246+s*(10+i*5),53-i*11,ink,4);
+ }
+ poly(x,[[123,153],[94,122],[110,166]],ink);
+});
+plate(print,'Contour shading','Parallel curved lines wrap around a volume, tightening where it turns away.','Scientific drawings, dimensional studies','Projected latitude lines clipped to a sphere',x=>{
+ bg(x,cream);x.translate(200,150);x.rotate(-.45);
+ for(let i=-34;i<=34;i++){
+  const a=i*Math.PI/70,r=118*Math.cos(a);
+  path(x,seq(81,j=>{const t=Math.PI*j/80;return [r*Math.cos(t),110*Math.sin(a)+42*Math.sin(t)*Math.cos(a)]}),ink,1.5);
+ }ring(x,0,0,118,ink,2);
+});
+plate(print,'Ben-Day dots','Uniform dot screens create flat color tints with a regular mechanical rhythm.','Comic panels, retro advertising','Constant-radius spot grids clipped to flat shapes',x=>{
+ bg(x,cream);
+ for(const [a,b,c] of [[144,134,'#016ba9'],[257,162,'#e52d50']]){
+  x.save();x.beginPath();x.arc(a,b,111,0,TAU);x.clip();x.translate(a,b);x.rotate(c==='#016ba9'?.23:-.23);
+  x.globalCompositeOperation='multiply';
+  for(let j=-12;j<=12;j++)for(let i=-12;i<=12;i++)disk(x,i*10,j*10,3.6,c);
+  x.restore();ring(x,a,b,111,black,4);
+ }
+});
+plate(print,'Mezzotint','A soft highlight emerges from a dense field of black ink with granular transitions.','Tonal prints, atmospheric portraits','Seeded stochastic burnishing against a dark ground',(x,r)=>{
+ bg(x,'#1c1b1a');
+ for(let i=0;i<125000;i++){
+  const a=r()*400,b=r()*300,z=1-((a-192)/104)**2-((b-136)/106)**2;
+  const light=z>0?Math.max(0,.66*Math.sqrt(z)+(187-a)*.005+(135-b)*.005):.24*Math.exp(-(((b-244)/14)**2+((a-215)/122)**2));
+  if(r()<light)rect(x,a,b,1,1,'#f5dfb9');
+ }
+});
+plate(graphic,'Anthropomorphic pictograms','A familiar object gains a personality through minimal facial marks and an expressive pose.','Onboarding, mascots, empty states','Simple geometric features on a recognizable object',x=>{
+ bg(x,'#91ccbf');x.lineCap='round';
+ for(const s of [-1,1]){
+  path(x,[[200+s*34,184],[200+s*38,240],[200+s*62,242]],ink,13);
+  path(x,[[200+s*60,141],[200+s*105,172],[200+s*134,115]],ink,11);disk(x,200+s*134,114,14,white);
+ }
+ rect(x,119,67,162,137,gold);rect(x,132,80,136,81,ink);rect(x,153,178,94,9,ink);
+ for(const a of [174,226])oval(x,a,108,6,11,white);
+ path(x,seq(21,i=>[176+i*2.4,130+12*Math.sin(i*Math.PI/20)]),white,4);
+});
+plate(graphic,'Continuous ribbon','A single band winds through space, alternating between lit faces and darker folds.','Logos, banners, directional diagrams','Variable-depth parametric strip with ordered overlap',x=>{
+ bg(x,'#fff0da');
+ for(let i=0;i<400;i++){
+  const p=t=>[34+332*t+39*Math.sin(t*TAU*3),150-83*Math.cos(t*TAU*3)];
+  const [a,b]=p(i/400),[c,d]=p((i+1.4)/400);
+  poly(x,[[a,b-22],[c,d-22],[c,d+22],[a,b+22]],'hsl(9 80% '+(49+18*Math.cos(i/400*TAU*3))+'%)');
+ }
+});
+plate(graphic,'Wire sculpture','Open loops describe a hollow three-dimensional form. Rear strands remain visible.','Spatial identities, sculptural studies','Projected parametric wire loops',x=>{
+ bg(x,ink);
+ for(let j=0;j<46;j++){
+  const a=j*TAU/46;
+  path(x,seq(99,i=>{const b=i*TAU/98,r=100+38*Math.cos(b+a*2);return [200+r*Math.cos(a),150+r*Math.sin(a)*.65+44*Math.sin(b+a*2)]}),j<23?'#ffbe71':'#957563',1.35);
+ }
+});
+
+
+plate(graphic,'Industrial instruction manual','Numbered diagrams isolate each part and show the direction of assembly.','Quick starts, product setup','Monochrome pictograms with dashed guides and arrows',x=>{
+ bg(x,white);
+ for(let i=0;i<2;i++){
+  const a=103+194*i;disk(x,a-65,43,16,black);label(x,i+1,a-65,48,white);
+  x.lineWidth=3;x.strokeStyle=black;x.strokeRect(a-60,190,120,39);
+  for(const s of [-1,1]){
+   const b=a+s*38,t=i?154:76;
+   rect(x,b-5,t,10,42,black);rect(x,b-12,t,24,6,black);
+   if(!i){x.setLineDash([4,4]);line(x,b,120,b,189,black,1);x.setLineDash([])}
+  }
+  if(i){ring(x,a,98,31,black,3);path(x,[[a-15,99],[a-3,110],[a+19,83]],black,5)}
+  else{line(x,a,97,a,155,black,4);poly(x,[[a-11,152],[a,170],[a+11,152]],black)}
+ }
+ line(x,200,20,200,280,black,1);
+});
+function pixels(x,fn){
+ const img=x.createImageData(400,300);
+ for(let j=0;j<300;j++)for(let i=0;i<400;i++){
+  const k=4*(i+j*400),rgb=fn(i,j);for(let n=0;n<3;n++)img.data[k+n]=rgb[n];img.data[k+3]=255;
+ }
+ const tmp=document.createElement('canvas');tmp.width=400;tmp.height=300;tmp.getContext('2d').putImageData(img,0,0);x.drawImage(tmp,0,0);
+}
+plate(graphic,'SDF illustration','Rounded solids blend into one continuous surface with a soft, shaded seam.','Abstract objects, procedural icons','Sphere tracing a smooth union of signed distance fields',x=>{
+ const field=(a,b,z)=>{
+  const d=Math.hypot(a+53,b-21,z)-77,e=Math.hypot(a-64,b+29,z-12)-64;
+  return Math.min(d,e)-Math.max(0,53-Math.abs(d-e))**2/212;
+ };
+ pixels(x,(i,j)=>{
+  const a=i-200,b=j-150;let z=125;
+  for(let k=0;k<35&&z>-90;k++){
+   const d=field(a,b,z);if(d<.25){
+    const l=clamp((field(a-.45,b-.65,z+.6)-d)*.85+.14);return [67+l*170,30+l*117,110+l*138];
+   }z-=d;
+  }return [242,218,200];
+ });
+});
+plate(surface,'Mesh gradient','Independent color anchors create smooth, irregular pools of color.','Backgrounds, brand fields','Bilinear color interpolation over warped grid cells',x=>{
+ const colors=[[31,24,95],[244,84,133],[255,186,65],[47,143,163],[130,55,196],[243,92,61],[249,201,142],[50,54,164],[22,37,87]];
+ pixels(x,(a,b)=>{
+  const u=clamp(a/400+.19*Math.sin(b*.019))*1.999,v=clamp(b/300+.18*Math.cos(a*.019))*1.999,k=Math.floor(u)+3*Math.floor(v);
+  return seq(3,i=>mix(mix(colors[k][i],colors[k+1][i],ease(u%1)),mix(colors[k+3][i],colors[k+4][i],ease(u%1)),ease(v%1)));
+ });
+});
+plate(surface,'Frosted acrylic','A milky sheet diffuses the colors beneath it while fine surface grain remains sharp.','Panels, layered controls','Canvas blur clipped beneath translucent noise',(x,r)=>{
+ const c=document.createElement('canvas');c.width=400;c.height=300;const g=c.getContext('2d');
+ bg(g,ink);disk(g,120,95,75,red);disk(g,285,210,87,blue);line(g,12,275,389,24,gold,23);x.drawImage(c,0,0);
+ x.save();x.beginPath();x.rect(62,57,276,186);x.clip();x.filter='blur(24px)';x.drawImage(c,0,0);x.filter='none';bg(x,'#ffffff55');
+ for(let i=0;i<12500;i++)rect(x,62+r()*276,57+r()*186,1,1,'#ffffff39');
+ x.restore();x.strokeStyle=white;x.strokeRect(62,57,276,186);
+});
+for(const pearl of [false,true])plate(surface,pearl?'Pearlescent':'Iridescence',
+ pearl?'Milky highlights float above subtle layers of pastel color.':'Reflected hues shift rapidly with the angle of the surface.',
+ 'Material previews, finish selection','Normal-dependent hue and specular shading',x=>{
+ pixels(x,(i,j)=>{
+  const a=(i-200)/119,b=(j-150)/119,z=1-a*a-b*b;
+  if(z<0)return pearl?[82,77,101]:[21,26,41];
+  const n=Math.sqrt(z),l=clamp(-.46*a-.5*b+.72*n),w=Math.pow(clamp(-.29*a-.35*b+.89*n),46);
+  return seq(3,k=>pearl?117+93*l+18*Math.sin(n*11+k*2+b*3)+72*w+24*(1-n):87+47*l+98*Math.cos(13*n+a*5+b*4+k*2.09)+90*w);
+ });
+});
+plate(print,'Chenille patch','Dense loops of yarn rise above a flat felt outline.','Varsity lettering, textile badges','Seeded overlapping loops inside a letter mask',(x,r)=>{
+ bg(x,'#253049');x.lineJoin='round';
+ const glyph=new Path2D('M94 43H172V76H154L200 195L246 76H228V43H306V76H290L222 250H178L110 76H94Z');
+ x.strokeStyle=cream;x.lineWidth=23;x.stroke(glyph);x.fillStyle='#922e22';x.fill(glyph);x.clip(glyph);
+ for(let i=0;i<18000;i++){const a=90+r()*220,b=40+r()*214;ring(x,a,b,2.4,r()>.5?'#ffb44b':'#db6e2c',1.7)}
+});
+plate(print,'Woven fabric','Warp and weft alternate over and under, with a highlight on each exposed thread.','Textile swatches, patterned backgrounds','Parity-based weave with cylindrical strand shading',x=>{
+ pixels(x,(a,b)=>{
+  const i=a%16,j=b%16,up=(Math.floor(a/16)+Math.floor(b/16))%2,v=up?i:j,w=up?j:i;
+  const l=.3+.7*Math.sin(v*Math.PI/16)**.6*(.58+.42*Math.sin(w*Math.PI/16))+.055*Math.cos(v*3);
+  return (up?[247,188,96]:[80,165,162]).map(c=>l*c);
+ });
+});
+plate(print,'Leather tooling','Indented floral contours and paired edge highlights press a relief into pebbled hide.','Covers, saddlery, accessories','Seeded hide grain and offset bevel strokes',(x,r)=>{
+ bg(x,'#a65929');for(let j=0;j<29000;j++)oval(x,r()*400,r()*300,r()*2,.8,r()>.5?'#51281140':'#ffd38030');
+ for(const [dy,col] of [[3,'#edac68'],[0,'#582810']]){
+  for(let i=0;i<12;i++){
+   x.save();x.translate(200,150+dy);x.rotate(i*TAU/12);
+   path(x,seq(65,k=>[15*Math.sin(k*TAU/64),71+38*Math.cos(k*TAU/64)]),col,4);x.restore();
+  }
+  for(const radius of [22,121,130])ring(x,200,150+dy,radius,col,4);
+ }
+});
+plate(surface,'Carbon fiber','Diagonal bundles of dark reflective filaments alternate direction in a twill weave.','Equipment skins, composite materials','Two-over-two weave with directional highlights',x=>{
+ pixels(x,(a,b)=>{
+  const up=(Math.floor(a/15)+Math.floor(b/15))%4<2,t=up?a:b;
+  const l=13+(up?49:27)*Math.sin(t%15*Math.PI/15)**.55+8*Math.cos(t*3)+32*Math.exp(-(((a+b-320)/72)**2));
+  return [l,l+3,l+7];
+ });
+});
+plate(gen,'Delaunay triangulation','Scattered points connect into triangles whose circumcircles contain no other points.','Spatial meshes, network backgrounds','Incremental Bowyer–Watson triangulation',(x,r)=>{
+ bg(x,ink);
+ const p=[[-1500,-900],[200,1900],[1900,-900],...seq(76,()=>[r()*460-30,r()*360-30])];
+ let tris=[[0,1,2]];
+ for(let i=3;i<p.length;i++){
+  const edges=new Map();
+  tris=tris.filter(t=>{
+   const [[a,b],[c,d],[e,f]]=t.map(k=>p[k]),h=2*(a*(d-f)+c*(f-b)+e*(b-d));
+   if(Math.abs(h)<1e-7)return true;
+   const A=a*a+b*b,B=c*c+d*d,C=e*e+f*f;
+   const u=(A*(d-f)+B*(f-b)+C*(b-d))/h,v=(A*(e-c)+B*(a-e)+C*(c-a))/h;
+   if(Math.hypot(p[i][0]-u,p[i][1]-v)>Math.hypot(a-u,b-v))return true;
+   t.forEach((m,j)=>{const n=t[(j+1)%3],k=Math.min(m,n)*100+Math.max(m,n);if(edges.has(k))edges.delete(k);else edges.set(k,[m,n,i])});return false;
+  });tris.push(...edges.values());
+ }
+ for(const t of tris)if(t.every(i=>i>=3)){const q=t.map(i=>p[i]);poly(x,q,'hsl('+(170+r()*50)+' 48% '+(18+r()*31)+'%)');path(x,[...q,q[0]],'#9fdcd8',1)}
+ p.slice(3).forEach(q=>disk(x,...q,3,gold));
+});
+plate(gen,'Marching squares','Contour segments cross a sampled grid wherever neighboring values straddle the chosen level.','Scientific overlays, threshold maps','Linear edge interpolation with a cell-center saddle test', (x,r,st)=>{
+ slider(st,'Level',u=>{
+  bg(x,ink);const f=(a,b)=>Math.sin(a*.035)+Math.cos(b*.05)+.6*Math.sin((a+b)*.04)-3*u+1.5;
+  for(let a=0;a<400;a+=16)for(let b=0;b<240;b+=16){
+   const q=[[a,b],[a+16,b],[a+16,b+16],[a,b+16]],p=[];
+   disk(x,a,b,2,f(a,b)>0?gold:'#5d778f');
+   q.forEach((v,i)=>{const w=q[(i+1)%4],m=f(...v),n=f(...w);if((m>0)!==(n>0))p.push(v.map((c,k)=>mix(c,w[k],m/(m-n))))});
+   if(p.length===4&&(f(a+8,b+8)>0)!==(f(a,b)>0))p.push(p.shift());
+   while(p.length>1)line(x,...p.shift(),...p.shift(),white,2.5);
+  }
+ },52);
+},{try:true});
+plate(gen,'Phyllotactic packing','Seeds expand until adjacent neighbors almost touch, leaving fine gaps along spiral families.','Adaptive dot fields, botanical fills','Golden-angle placement with nearest-neighbor radii',x=>{
+ bg(x,'#143439');const pts=seq(390,i=>[200+7*Math.sqrt(i)*Math.cos(i*2.399963),150+7*Math.sqrt(i)*Math.sin(i*2.399963)]);
+ pts.forEach(([a,b],i)=>{const r=Math.min(...pts.map(([c,d],j)=>i===j?Infinity:Math.hypot(a-c,b-d)))*.48;disk(x,a,b,r,'hsl('+(18+i*.18)+' 76% 63%)');disk(x,a-1,b-1,r*.4,'#fff5bc77')});
+});
+plate(gen,'Spirograph','A pen on a rolling gear draws closed loops with repeating lobes.','Decorative linework, seals, ornamental borders','Hypotrochoid with a fixed rational gear ratio',x=>{
+ bg(x,'#201338');for(let i=0;i<9;i++){
+  const d=30+i*4;
+  path(x,seq(2501,j=>{const t=j*TAU*5/2500;return [200+74*Math.cos(t)+d*Math.cos(12*t/5),150+74*Math.sin(t)-d*Math.sin(12*t/5)]}),i%2?'#fa9979':'#73ddd9',.85);
+ }
+});
+plate(gen,'Penrose tiling','Two triangle shapes assemble into a nonperiodic pattern with local fivefold symmetry.','Architectural surfaces, mathematical patterns','Golden-ratio subdivision of Robinson triangles',x=>{
+ const point=a=>[200+310*Math.cos(a),150+310*Math.sin(a)];
+ let tiles=seq(10,i=>{const a=point((2*i-1)*Math.PI/10),b=point((2*i+1)*Math.PI/10);return [0,[200,150],i%2?a:b,i%2?b:a]});
+ const cut=(p,q)=>p.map((v,i)=>mix(v,q[i],.618033989));
+ for(let i=0;i<6;i++)tiles=tiles.flatMap(([kind,a,b,c])=>{
+  if(!kind){const p=cut(a,b);return [[0,c,p,b],[1,p,c,a]]}
+  const q=cut(b,a),r=cut(b,c);return [[1,r,c,a],[1,q,r,b],[0,r,q,a]];
+ });
+ for(const [k,a,b,c] of tiles){poly(x,[a,b,c],k?'#126c72':'#eeac4d');path(x,[b,a,c],cream,1.35)}
+});
+plate('Pixels and characters','Glitch compression','Coarse color blocks, displaced strips and broken gradients suggest damaged compressed imagery.','Digital posters, transmission errors','Quantized macroblock sampling with band offsets',(x,r)=>{
+ bg(x,ink);for(let j=0;j<300;j+=8){
+  const shift=r()<.28?r()*146-73:0;
+  for(let i=0;i<400;i+=8){
+   const a=i+shift+(r()<.05?80:0),inside=Math.hypot(a-200,j-130)<91;
+   rect(x,i,j,8,8,inside?'hsl('+(10+Math.floor(j/22)*4)+' 95% 63%)':'hsl('+(229+Math.floor(j/20)*4)+' 61% '+(22+Math.floor(a/60)*3)+'%)');
+  }
+ }
+});
+
+
+const film=(name,d,use,how,start,render,still='Hold a representative frame without camera motion.')=>motion(camera,name,d,use,how,start,render,still);
+function skyline(x,t){
+ bg(x,'#f6ab74');disk(x,265,78,51,cream);
+ for(let j=0;j<2;j++)for(let i=-1;i<14;i++){
+  const a=i*38-t*(j+1),h=80+63*Math.sin(i*39+j*5)+j*57;
+  rect(x,a,h,37,300,j?ink:'#995454');
+  for(let k=0;k<6;k++)rect(x,a+6,h+10+22*k,18,6,j?'#fed987':'#e88c62');
+ }
+}
+film('Crash zoom','A rapid push lands on a small detail, holds, then resets.','Action beats, comic emphasis','Aggressive scale ramp around a fixed anchor',.4,(x,t)=>{
+ const p=t%3,s=1+3.6*(ease((p-.55)/.23)-ease((p-2.2)/.6));
+ x.save();x.translate(200,150);x.scale(s,s);x.translate(-200,-150);skyline(x,0);
+ disk(x,200,150,32,red);word(x,'!',200,169,54,white);x.restore();
+});
+film('Handheld camera','Slow framing drift combines with small irregular corrections and a touch of roll.','Documentary titles, immersive scenes','Low-frequency sine components and fine camera jitter',1,(x,t)=>{
+ x.save();x.translate(200+9*Math.sin(t*1.7)+2*Math.sin(14*t),150+6*Math.cos(t*2.3)+Math.sin(t*19));
+ x.rotate(.022*Math.sin(t*2.1));x.scale(1.14,1.14);x.translate(-200,-150);skyline(x,0);x.restore();
+ for(const i of [-1,1])for(const j of [-1,1])path(x,[[200+150*i,150+112*j],[200+170*i,150+112*j],[200+170*i,150+92*j]],white,2);
+});
+film('Bullet time','An airborne burst freezes as the camera sweeps around it. Motion resumes from the exact instant it stopped.','Action breakdowns, product reveals','Separate event time and orbit time with depth sorting',2,(x,t)=>{
+ const u=t%6,p=Math.min(1,u)+Math.max(0,u-4),a=TAU*ease((u-1)/3);
+ bg(x,'#102433');
+ const points=seq(45,i=>{
+  const d=i*2.4,r=p*(34+70*(i%7)/7),h=110*p*p-(172+54*Math.sin(i*9))*p;
+  return [r*Math.cos(d+a),h,r*Math.sin(d+a),i];
+ });
+ points.sort((a,b)=>a[2]-b[2]).forEach(([b,h,z,i])=>{
+  const k=380/(380-z);disk(x,200+k*b,215+k*h,7*k,i%3?gold:'#4bcebd');
+ });
+},'Freeze midway through the orbit.');
+film('Infinite tunnel','Nested frames move toward the viewer and pass beyond the edges in a seamless cycle.','Opening sequences, immersive backgrounds','Periodic perspective scaling with axial roll',.2,(x,t)=>{
+ bg(x,ink);
+ for(let i=17;i>=0;i--){
+  const s=335/(1+i-(t%1));x.save();x.translate(200,150);x.rotate((i-t%1)*.14);
+  x.strokeStyle='hsl('+(183+65*Math.sin((i-t%1)*.5))+' 85% 65%)';x.lineWidth=s*.047;
+  x.strokeRect(-s,-s,2*s,2*s);x.restore();
+ }
+});
+film('Camera tracking','The camera follows a moving rider with a little lag, leaving space ahead of the subject.','Sports, chase sequences, route previews','World coordinates minus a following camera offset',.5,(x,t)=>{
+ const pos=t*140+40*Math.sin(2*t),cam=t*140+40*Math.sin(2*t-.56)-154;
+ bg(x,'#acd7d4');disk(x,283,81,40,cream);
+ for(let i=0;i<7;i++){const a=i*98-cam*.26%98;poly(x,[[a-150,216],[a,84],[a+132,216]],teal)}
+ rect(x,0,215,400,85,ink);
+ for(let j=-1;j<8;j++)rect(x,85*j-cam%85,246,45,5,cream);
+ x.save();x.translate(pos-cam,190);for(const a of [-38,38]){ring(x,a,0,24,black,5);line(x,a,0,a+22*Math.cos(pos/24),22*Math.sin(pos/24),black,2)}
+ path(x,[[-38,0],[-16,-33],[6,0],[-38,0],[26,-33],[38,0]],red,5);
+ path(x,[[24,-32],[2,-60],[-16,-33],[3,0]],black,9);disk(x,10,-72,11,black);x.restore();
+});
+film('Vertigo rotation','The horizon rolls around a fixed vanishing point as the room appears to tip.','Disorientation, dream sequences','Rotated perspective grid around the optical axis',1,(x,t)=>{
+ x.save();x.translate(200,150);x.rotate(.95*Math.sin(t*.9));
+ rect(x,-290,-290,580,290,'#f7a06d');rect(x,-290,0,580,290,'#1b2840');disk(x,65,-68,41,cream);
+ for(let i=-12;i<=12;i++)line(x,0,0,54*i,300,'#81aaa9',1.5);
+ for(let i=1;i<13;i++)line(x,-290,i*i*2,290,i*i*2,'#81aaa9',1.5);x.restore();
+});
+motion(timing,'Morphing through negative space','The outer shape holds still as the opening changes from a circle to a star.','Marks, loading transitions','Interpolated inner contour with a fixed outer path',1,(x,t)=>{
+ bg(x,cream);disk(x,200,150,123,ink);
+ const u=wave(t/4);
+ poly(x,seq(120,i=>{
+  const a=TAU*i/120-Math.PI/2,k=Math.floor(i/12),v=i%12/12;
+  const pt=n=>[Math.sin(n*TAU/10),-Math.cos(n*TAU/10)].map(z=>z*(n%2?40:96));
+  return [200+mix(68*Math.cos(a),mix(pt(k)[0],pt(k+1)[0],v),u),150+mix(68*Math.sin(a),mix(pt(k)[1],pt(k+1)[1],v),u)];
+ }),cream);
+},'Hold the cutout halfway between shapes.');
+add('SVG motion','Trim paths','The beginning and end of a stroke travel independently, changing the visible length.','Route highlights, progress, logo reveals','SVG pathLength with independent dash length and offset',['SVG','JS'],st=>{
+ st.innerHTML=svg(paper(ink)+'<path d="M200 150C-15 -100 -15 400 200 150S415 400 200 150Z" fill="none" stroke="#395366" stroke-width="16" pathLength="1"/>');
+ const p=st.querySelector('path'),q=p.cloneNode(true);q.setAttribute('stroke',gold);q.setAttribute('stroke-linecap','round');p.parentNode.append(q);
+ let t=0;function draw(){const u=.1+.52*wave(t/3);q.setAttribute('stroke-dasharray',u+' '+(1-u));q.setAttribute('stroke-dashoffset',-t*.38)}
+ draw();return (_,dt)=>{t+=dt;draw()};
+},{batch,still:'Show a partial stroke against its full track.'});
+motion('Play and spectacle','Shape repeater','Rotated copies of one rectangle share a pivot, each a little later in phase.','Motion identities, geometric loops','Polar repetition with per-copy phase offsets',0,(x,t)=>{
+ bg(x,ink);for(let i=0;i<36;i++){x.save();x.translate(200,150);x.rotate(i*TAU/36);x.translate(0,81);x.rotate(t+i*.26);rect(x,-3,-41,6,82,'hsl('+(160+i*4)+' 77% 68%)');x.restore()}
+},'Keep evenly spaced copies at varied angles.');
+motion(timing,'Echo motion','Fading copies retrace the same movement at fixed delays.','Gestural trails, rhythmic transitions','Time-delayed transforms and opacity falloff',.7,(x,t)=>{
+ bg(x,'#251632');for(let j=15;j>=0;j--){const k=t-j*.064;x.globalAlpha=1-j/16;ring(x,200+132*Math.sin(k*2),150+82*Math.sin(k*4),34,gold,5)}x.globalAlpha=1;
+},'Show the leading shape with its fading trail.');
+const noise72=perlin(51);
+motion(timing,'Procedural wiggle','Smooth irregular changes in position and rotation keep a rigid mark in motion.','Ambient icons, handmade titles','Seeded Perlin noise driving independent transforms',1,(x,t)=>{
+ bg(x,'#efbc63');for(let i=0;i<6;i++)word(x,'WOBBLE'[i],51+i*59+18*noise72(t*2,i),180+48*noise72(i+8,t*2),68,ink,.55*noise72(t*2,i+22));
+},'Use a slight fixed offset per element.');
+motion(timing,'Secondary action','A flag flutters independently while a boat travels, reinforcing its direction.','Character props, narrative loops','Independent motion layered on a parent transform',2,(x,t)=>{
+ bg(x,'#93d4de');disk(x,277,74,39,cream);rect(x,0,201,400,100,teal);
+ x.save();x.translate((t*68)%620-110,188+5*Math.sin(4*t));
+ poly(x,[[-85,-15],[83,-15],[55,19],[-59,19]],ink);line(x,-7,-15,-7,-131,ink,5);
+ poly(x,[[0,-103],[0,-26],[69,-26]],white);
+ poly(x,seq(26,i=>[-9-i*3,-130+8*Math.sin(t*10-i*.3)*i/25]).concat(seq(26,i=>[-84+i*3,-110+8*Math.sin(t*10-(25-i)*.3)*(25-i)/25])),red);x.restore();
+},'Show the prop in a readable secondary pose.');
+motion(timing,'Arcs','Compare straight interpolation with a curved path using the same travel time.','Gesture studies, natural movement','Paired linear and quadratic trajectories',1,(x,t)=>{
+ bg(x,cream);const u=wave(t/4);
+ line(x,50,217,350,217,ink);path(x,seq(81,i=>[50+300*i/80,159-365*i/80*(1-i/80)]),ink);
+ disk(x,50+300*u,217,15,blue);disk(x,50+300*u,159-365*u*(1-u),15,red);
+},'Place both markers midway along their paths.');
+motion(timing,'Animation holds','A shape pauses at three key poses so each beat has time to register.','Explainers, emphatic typography','Piecewise timing with flat hold intervals',.8,(x,t)=>{
+ bg(x,ink);const p=t%4,u=ease((p-.72)/.29)+ease((p-1.8)/.28)-2*ease((p-3.3)/.5);
+ for(let i=0;i<3;i++)ring(x,76+124*i,150,43,'#597387');
+ x.save();x.translate(76+124*u,150);x.rotate(u*TAU/3);rect(x,-30,-30,60,60,gold);x.restore();
+},'Hold a single key pose.');
+motion(frames,'Stop-motion jitter','A cutout hops in discrete poses with tiny changes in placement and exposure.','Craft animation, tactile stories','Stepped time and deterministic frame registration noise',1.2,(x,t)=>{
+ const k=Math.floor(t*9),r=rng(k);bg(x,'hsl(41 60% '+(78+r()*4)+'%)');x.save();x.translate(200+108*Math.sin(k*.16)+r()*5,179-74*Math.abs(Math.sin(k*.35))+r()*5);x.rotate(.17*Math.cos(k*.35)+.08*r());
+ poly(x,[[-68,-41],[66,-38],[59,48],[-64,42]],red);for(const a of [-24,24])disk(x,a,-10,8,ink);line(x,-17,18,17,21,ink,5);x.restore();
+},'Keep one handmade pose.');
+motion(frames,'Rubber-hose animation','Flexible limbs swing through smooth curves without visible elbows or knees.','Vintage mascots, playful walk loops','Cubic limb curves with rounded endpoints',.4,(x,t)=>{
+ bg(x,cream);x.lineCap='round';const b=128+8*Math.sin(t*7);
+ for(const s of [-1,1]){
+  const k=s*Math.sin(t*3.5),a=200+s*54+29*k;
+  x.strokeStyle=ink;x.lineWidth=13;x.beginPath();x.moveTo(200+s*24,b+20);x.bezierCurveTo(200+s*97,b+31,a-48*k,239,a,242-20*Math.max(k,0));x.stroke();
+  oval(x,a,242-20*Math.max(k,0),26,13,ink);
+  x.beginPath();x.moveTo(200+s*29,b);x.bezierCurveTo(200+s*97,b-71*k,200+s*107,b+91*k,200+s*121,b+52*k);x.stroke();
+  disk(x,200+s*121,b+52*k,17,red);
+ }
+ oval(x,200,b,48,62,ink);for(const a of [183,217])oval(x,a,b-19,7,16,white);
+},'Use a broad curved silhouette.');
+motion(frames,'Idle animation','A small breathing cycle and an occasional blink keep a resting pose alive.','Mascots, ambient states','Subtle vertical scale and timed eyelid closure',0,(x,t)=>{
+ bg(x,'#a3cebf');const h=74+5*wave(t/3),e=Math.min(1,Math.abs(t%4-2)*8);
+ oval(x,200,231,99,12,'#689f92');poly(x,[[117,129],[133,46],[192,106],[265,46],[283,135]],ink);
+ oval(x,200,230-h,94,h,ink);for(const a of [163,237])oval(x,a,145-h+74,10,1+e*16,gold);poly(x,[[193,171],[207,171],[200,179]],red);
+},'Keep the resting pose with eyes open.');
+motion(frames,'Run cycle','Feet pass beneath the hips and both leave the ground during the flight phase.','Character locomotion, game sprites','Opposed limb phases with a repeating airborne interval',.2,(x,t)=>{
+ bg(x,'#fbd076');line(x,0,250,400,250,ink,3);x.lineCap='round';const a=t*8,y=159-15*Math.cos(a*2);
+ for(const s of [-1,1]){
+  const k=s*Math.cos(a),q=s*Math.sin(a),leg=200+50*k;
+  path(x,[[200,y],[leg,y+32-20*k],[leg-39*(1-q),y+69-19*(1-q)],[leg-39*(1-q)+17,y+69-19*(1-q)]],s===1?ink:'#795039',13);
+  path(x,[[219,y-57],[213-40*k,y-24],[248-53*k,y-46-24*k]],ink,11);
+ }
+ line(x,200,y,220,y-56,red,28);disk(x,232,y-86,19,ink);
+},'Freeze the extended flight pose.');
+
+
+function interactive72(name,d,use,how,init){
+ add(interaction,name,d,use,how,canvas,init,{batch,try:true,still:'Keep direct input available. Show state changes immediately without interpolation.'});
+}
+function inputSurface(st,desc){
+ const [el,x]=cv(st);el.tabIndex=0;el.setAttribute('aria-label',desc);el.setAttribute('role','group');
+ el.style.cssText='touch-action:pan-y;cursor:pointer;outline-offset:-4px';return [el,x];
+}
+interactive72('Proximity interaction','Nearby dots respond before the pointer reaches them. Use arrow keys to move through the field.','Discoverable controls, proximity cues','Radial falloff from the pointer',st=>{
+ const [el,x]=inputSurface(st,'Proximity field, use arrow keys');let a=200,b=150;
+ function draw(){
+  bg(x,ink);for(let i=20;i<400;i+=24)for(let j=18;j<300;j+=24){
+   const u=clamp(1-Math.hypot(i-a,j-b)/102);disk(x,i,j,2+9*u,u>.2?gold:'#70918c');
+  }
+ }
+ el.onpointermove=el.onpointerdown=e=>{[a,b]=ptr(el,e);draw()};
+ el.onkeydown=e=>{if(!e.key.startsWith('Arrow'))return;e.preventDefault();a=400*clamp((a+24*((e.key==='ArrowRight')-(e.key==='ArrowLeft')))/400);b=300*clamp((b+24*((e.key==='ArrowDown')-(e.key==='ArrowUp')))/300);draw()};draw();
+});
+interactive72('Predictive hover','Move toward a target. A projected pointer path highlights the likely destination before arrival. Use arrows to step between targets.','Flyout menus, selection aids','Short velocity projection with nearest-target scoring',st=>{
+ const [el,x]=inputSurface(st,'Predictive targets, use left and right arrows');let a=200,b=222,t=0,idx=1;
+ function draw(h,k){
+  bg(x,cream);idx=Math.max(0,Math.min(2,Math.round((h-80)/120)));
+  for(let i=0;i<3;i++){rect(x,30+i*120,43,100,76,i===idx?teal:ink);label(x,'ABC'[i],80+i*120,89,white,24)}
+  x.setLineDash([5,4]);line(x,a,b,h,k,red,2);x.setLineDash([]);ring(x,h,k,9,red);disk(x,a,b,6,ink);
+ }
+ el.onpointermove=el.onpointerdown=e=>{
+  const [u,v]=ptr(el,e),dt=Math.max(12,e.timeStamp-t),m=Math.min(115/dt,108/(Math.hypot(u-a,v-b)||1));
+  const h=u+(u-a)*m,k=v+(v-b)*m;a=u;b=v;t=e.timeStamp;draw(400*clamp(h/400),300*clamp(k/300));
+ };
+ el.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();draw(80+120*(idx+(e.key==='ArrowLeft'?-1:1)),84)}};
+ draw(200,84);
+});
+for(const preview of [false,true])interactive72(preview?'Drag and drop preview':'Snap points',
+ preview?'Drag the tile to another slot. The outline previews where it will land. Use arrows and Enter for keyboard placement.':'Drag and release between stops. The handle settles on the closest one. Arrow keys move one step.',
+ preview?'Editors, dashboards, sorting':'Carousels, sheets, range controls',
+ preview?'Separate proposed and committed positions with pointer capture':'Nearest-stop quantization and exponential settling',(st,c)=>{
+ const [el,x]=inputSurface(st,preview?'Move tile with arrows, Enter commits, Escape cancels':'Five stops, use left and right arrows');
+ const n=preview?3:5,dx=280/(n-1),pos=i=>60+i*dx;let current=0,target=0,a=60,drag=false;
+ function draw(){
+  bg(x,'#dde6de');if(!preview)line(x,60,150,340,150,ink,4);
+  for(let i=0;i<n;i++){
+   const b=pos(i);
+   if(preview){x.strokeStyle=target===i?teal:'#98a9a3';x.lineWidth=target===i?4:2;x.setLineDash([6,4]);x.strokeRect(b-48,92,96,116);x.setLineDash([])}
+   else disk(x,b,150,7,ink);
+   label(x,'0'+(i+1),b,237,ink,16);
+  }
+  if(preview){const y=drag?61:101;rect(x,a-40,y,80,98,red);word(x,'A',a,y+66,47,white)}
+  else disk(x,a,150,25,red);
+ }
+ function settle(i){target=current=i;drag=false;if(!motionOn||preview)a=pos(current);draw()}
+ function move(e){a=60+280*clamp((ptr(el,e)[0]-60)/280);target=Math.round((a-60)/dx);draw()}
+ el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);drag=true;move(e)};
+ el.onpointermove=e=>{if(drag)move(e)};el.onpointerup=()=>settle(target);el.onpointercancel=()=>settle(current);
+ el.onkeydown=e=>{
+  if(e.key==='Enter')settle(target);else if(e.key==='Escape')settle(current);
+  else if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();target=Math.max(0,Math.min(n-1,target+(e.key==='ArrowRight'?1:-1)));if(!preview)settle(target);draw()}
+ };
+ c.onLive=live=>{if(!live)settle(current)};draw();return (_,dt)=>{if(!drag&&a!==pos(current)){a=mix(a,pos(current),1-Math.exp(-dt*18));if(Math.abs(a-pos(current))<.3)a=pos(current);draw()}};
+});
+function stepDemo(name,d,use,how,names,draw){
+ interactive72(name,d,use,how,(st,c)=>{
+  const [,x]=cv(st);
+  let value=0,target=0;
+  st.insertAdjacentHTML('beforeend','<div class="pc sys-controls"><button class="sys-controls__btn">Prev</button><span class="sys-controls__readout" style="text-align:center" aria-live="polite"></span><button class="sys-controls__btn">Next</button></div>');
+  const [back,next]=st.querySelectorAll('button');
+  function change(k){
+   target=k;back.disabled=k===0;next.disabled=k===names.length-1;
+   st.querySelector('span').textContent=names[k];
+   if(!motionOn)value=k;draw(x,value);
+  }
+  back.onclick=()=>change(Math.max(0,target-1));next.onclick=()=>change(Math.min(names.length-1,target+1));
+  c.onLive=on=>{if(!on){value=target;draw(x,value)}};change(0);
+  return (_,dt)=>{if(value!==target){value=mix(value,target,1-Math.exp(-dt*12));if(Math.abs(target-value)<.002)value=target;draw(x,value)}};
+ });
+}
+stepDemo('Shared-axis transition','Related views travel along one axis. Reversing direction retraces the same route.','Step navigation, drill-downs','Coordinated translation, opacity and direction',['Overview','Region','Site'],(x,u)=>{
+ bg(x,ink);for(let i=0;i<3;i++){
+  const d=i-u;if(Math.abs(d)>1)continue;
+  x.globalAlpha=1-Math.abs(d);const a=200+d*190;rect(x,a-136,33,272,179,[teal,blue,red][i]);
+  word(x,['Overview','Region','Site'][i],a,138,44,white);x.globalAlpha=1;
+ }
+});
+stepDemo('Container transform','A compact control expands into its destination surface while its icon keeps a stable identity.','Detail panels, compose actions','Coupled bounds, corner radius and content opacity',['Button','Composer'],(x,u)=>{
+ bg(x,cream);const a=306-270*u,b=153-129*u;
+ x.beginPath();x.roundRect(a,b,64+264*u,64+128*u,32-24*u);x.fillStyle=ink;x.fill();
+ disk(x,a+32,b+32,18,gold);line(x,a+23,b+32,a+41,b+32,ink,3);line(x,a+32,b+23,a+32,b+41,ink,3);
+ x.globalAlpha=ease((u-.7)/.3);label(x,'New message',166,62,white,18);
+ for(let j=0;j<3;j++)rect(x,61,101+j*28,236-j*28,6,'#8599a5');x.globalAlpha=1;
+});
+stepDemo('Progressive disclosure','Reveal a summary, supporting evidence and the next action in place.','Settings, troubleshooting, complex tasks','Sequential expansion of nested content',['Summary','Evidence','Action'],(x,u)=>{
+ bg(x,'#d8e4df');
+ for(let i=0;i<3;i++){
+  const f=clamp(1+u-i);x.globalAlpha=f;
+  rect(x,34+i*15,24+i*69,330-i*15,58*f,[ink,teal,red][i]);
+  label(x,['Latency increased','3 links saturated','View affected links →'][i],199+i*8,59+i*69,white,17);
+ }x.globalAlpha=1;
+});
+stepDemo('Focus transition','A single focus indicator travels between adjacent controls.','Toolbars, segmented controls, keyboard navigation','Position interpolation on a shared indicator',['Day','Week','Month'],(x,u)=>{
+ bg(x,ink);rect(x,33+113*u,92,108,62,gold);
+ for(let i=0;i<3;i++)label(x,['Day','Week','Month'][i],87+113*i,130,Math.abs(i-u)<.5?ink:white,18);
+});
+interactive72('Optimistic interaction','Simulate a save. The interface updates immediately, then confirms the change or rolls it back.','Async actions, offline workflows','Local pending state and reversible update',st=>{
+ const [,x]=cv(st);
+ st.insertAdjacentHTML('beforeend','<div class="pc sys-controls"><button class="sys-controls__btn">Success</button><button class="sys-controls__btn">Failure</button><span class="sys-controls__readout" aria-live="polite"></span></div>');
+ let timer;const out=st.querySelector('span');
+ function draw(added,status){bg(x,cream);disk(x,200,105,62,added?teal:ink);word(x,added?'✓':'+',200,127,58,white);label(x,added?'Saved':'Save item',200,202,ink,22);out.textContent=status}
+ draw(false,'Simulate');st.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{
+  clearTimeout(timer);draw(true,'Pending');timer=setTimeout(()=>draw(!i,i?'Reverted':'Confirmed'),950);
+ });
+});
+add(interaction,'Scroll snapping','Scroll through a stack of panels. Each page settles on the nearest boundary.','Galleries, onboarding, vertical stories','Native CSS scroll snap with keyboard scrolling',['CSS'],st=>{
+ st.innerHTML='<div tabindex="0" role="region" aria-label="Three snapping panels" style="height:100%;overflow-y:auto;scroll-snap-type:y mandatory">'+repeat(3,i=>`<div style="height:100%;scroll-snap-align:start;display:grid;place-content:center;background:${[teal,red,blue][i]};color:white;text-align:center;font:bold 5cqw monospace"><b style="font-size:23cqw">0${i+1}</b>${i===2?'Scroll up ↑':'Scroll down ↓'}</div>`)+'</div>';
+},{batch,try:true,still:'Use native scroll boundaries without scripted movement.'});
+
+
+function imageLoop(name,d,use,how,paint){
+ add(effects,name,d,use,how,canvas,st=>{
+  const [,x]=cv(st),src=document.createElement('canvas');src.width=400;src.height=300;
+  const g=src.getContext('2d');skyline(g,0);
+  let t=1.5,acc=0;paint(x,src,t);
+  return (_,dt)=>{acc+=dt;if(acc<1/30)return;t+=acc;acc=0;paint(x,src,t)};
+ },{batch,still:'Freeze the effect in a readable intermediate state.'});
+}
+imageLoop('Datamoshing','Blocks from an earlier scene drift into the next shot and gradually recover.','Experimental edits, digital distortion','Simulated retained video blocks with displaced sampling',(x,src,t)=>{
+ const p=t%4,r=rng(135);
+ bg(x,teal);disk(x,200,150,104,gold);word(x,'CUT',200,178,76,ink);
+ for(let a=0;a<400;a+=16)for(let b=0;b<300;b+=16){
+  const k=r(),off=Math.max(0,p-.65);
+  if(p<.65+k*2.8)x.drawImage(src,a,b,16,16,a+Math.floor(Math.sin(b*.03+off)*off*4)*11,b+off*7,17,17);
+ }
+});
+imageLoop('Pixel disintegration','A moving boundary breaks an image into individual fragments that drift away.','Dismissals, transitions, game effects','Seeded release times and ballistic pixel offsets',(x,src,t)=>{
+ bg(x,ink);const u=wave(t/6),r=rng(10);
+ for(let a=0;a<400;a+=8)for(let b=0;b<300;b+=8){
+  const f=clamp((u*1.6-a/400-r()*.23)*2.6);
+  x.globalAlpha=1-f;x.drawImage(src,a,b,8,8,a-155*f*r(),b+f*(r()*250-175),8,8);
+ }x.globalAlpha=1;
+});
+imageLoop('Heat haze','Wavering refraction increases toward the hot surface while the upper image remains steady.','Summer scenes, exhaust, atmosphere','Time-dependent scanline displacement weighted by height',(x,src,t)=>{
+ for(let j=0;j<300;j++){
+  const h=(j/300)**2,d=h*(Math.sin(j*.19+t*6)+Math.sin(j*.08-t*5))*6;
+  x.drawImage(src,14+d,j,372,1,0,j,400,1);
+ }
+});
+motion(effects,'Viscous liquid','A thick strand stretches beneath the nozzle, forming slow beads that flatten into a pool.','Liquid transitions, material studies','Variable-width filament and elliptical droplets',1.1,(x,t)=>{
+ bg(x,'#341d39');const p=t%3,h=190*ease(p/2.3),w=18-14*ease(p/2);
+ const edge=s=>seq(40,i=>{const u=i/39;return [200+s*(w+22*(1-u)**6+8*u**6),u*h]});
+ poly(x,edge(-1).concat(edge(1).reverse()),gold);
+ oval(x,200,h+6,24+11*ease(p/2),28+13*ease(p/2),gold);
+ oval(x,200,263,151,33,gold);rect(x,0,263,400,37,gold);
+ oval(x,188,h+3,4,12,cream);
+},'Show a stretched filament and a rounded drop.');
+motion(effects,'Surface tension','Two round droplets join through a curved neck, relax and pull apart.','Soft transitions, material behavior','Implicit field sampled along a droplet cross section',1.2,(x,t)=>{
+ bg(x,'#123a49');const d=27+83*wave(t/4);
+ for(let a=-196;a<=196;a++){
+  const h=Math.sqrt(Math.max(0,3600+Math.sqrt(3600**2+4*a*a*d*d)-a*a-d*d));
+  if(h>0){rect(x,200+a,150-h,1,2*h,'#62dccc');rect(x,200+a,150-h,1,2,white)}
+ }
+ for(const s of [-1,1])oval(x,184+s*d,119,11,6,'#ffffffaa',-.6);
+},'Freeze the two lobes at the point of merging.');
+motion(effects,'Volumetric lighting','Moving shafts of light reveal particles suspended in a dark room.','Atmospheric scenes, spotlight reveals','Layered translucent cones and drifting motes',1,(x,t)=>{
+ bg(x,'#101e31');const r=rng(55);
+ for(let i=0;i<6;i++){
+  const a=45+i*46,b=a+100+57*Math.sin(t*.55);
+  for(let j=0;j<15;j++)poly(x,[[a,0],[a+14,0],[b+25+j*3,300],[b-25-j*3,300]],'#ffdc8706');
+ }
+ for(let i=0;i<170;i++){
+  const a=r()*400,b=(r()*300+t*9)%300;
+  if(Math.abs(a-148-(100+57*Math.sin(t*.55))*b/300)<100)disk(x,a,b,r()*1.6,'#fff6c999');
+ }
+},'Keep a fixed cone with a few illuminated particles.');
+motion(effects,'Boiling texture','The silhouette stays fixed while its ink grain changes on stepped frames.','Handmade animation, print loops','Frame-seeded grain clipped to static artwork',1,(x,t)=>{
+ bg(x,cream);disk(x,200,150,112,red);const r=rng(Math.floor(t*10));
+ for(let i=0;i<2100;i++){const a=r()*TAU,d=111*Math.sqrt(r());rect(x,200+Math.cos(a)*d,150+Math.sin(a)*d,r()*3,2,r()>.5?cream:ink)}
+ word(x,'BOIL',200,172,67,ink);
+},'Use a single fixed texture seed.');
+motion(data,'Packet flow','Packet spacing changes with traffic volume while color distinguishes opposing directions.','Traffic maps, routing, request and response','Arc samples with timed bursts on directed paths',.8,(x,t)=>{
+ bg(x,ink);
+ for(const s of [-1,1]){
+  const p=u=>[47+306*u,150+s*80*Math.sin(Math.PI*u)];
+  path(x,seq(81,i=>p(i/80)),'#537280',3);
+  for(let j=0;j<10;j++){
+   const u=(t*.33+j*.023+Math.floor(j/5)*.4)%1;
+   disk(x,...p(s===1?u:1-u),4.5,s===1?gold:'#76e0cb');
+  }
+ }
+ for(const a of [47,353]){disk(x,a,150,24,white);label(x,a===47?'A':'B',a,156,ink,18)}
+},'Keep directional packets visible on both paths.');
+motion(data,'Anomaly detection','A new observation leaves a seasonal confidence band. The first outlier gets a marker.','Monitoring, forecasting, alert triage','Rolling baseline, uncertainty bounds and residual threshold',4,(x,t)=>{
+ bg(x,'#f1eddd');const baseline=i=>155+28*Math.sin(i*.065),pts=seq(171,i=>[30+2*i,baseline(i)]);
+ poly(x,pts.map(([a,b])=>[a,b-21]).concat(pts.slice().reverse().map(([a,b])=>[a,b+21])),'#a8d9cb');
+ const n=Math.min(170,Math.floor(40*t%235)),obs=seq(n+1,i=>[30+2*i,baseline(i)+8*Math.sin(i*1.6)-75*Math.exp(-(((i-114)/8)**2))]);
+ path(x,obs,ink,2.6);const first=obs.find(([a,b],i)=>Math.abs(b-baseline(i))>21);
+ if(first){ring(x,...first,8,red,4);line(x,...first,first[0],59,red);label(x,'OUTLIER',first[0],47,red,15)}
+},'Show the baseline range and the first observation outside it.');
+motion(data,'Geographic arc','A signal follows a great-circle route across a rotating globe. The far side is occluded.','Global traffic, logistics, route maps','Spherical interpolation and orthographic projection',.2,(x,t)=>{
+ bg(x,ink);disk(x,200,150,126,'#155976');
+ const rot=.43*Math.sin(t*.61);
+ function geo(lat,lon){return [Math.cos(lat)*Math.sin(lon),Math.sin(lat),Math.cos(lat)*Math.cos(lon)]}
+ function project([a,b,c],r=126){return [200+r*(a*Math.cos(rot)+c*Math.sin(rot)),150-b*r,c*Math.cos(rot)-a*Math.sin(rot)]}
+ for(let i=-8;i<=8;i++){
+  for(const lat of [true,false]){
+   const pts=seq(101,j=>{const v=(j/100-.5)*Math.PI;return project(lat?geo(i*.18,v-rot):geo(v,i*.2))}).filter(p=>p[2]>=0);
+   if(pts.length)path(x,pts,'#47899c',1);
+  }
+ }
+ const a=geo(.48,-1.02),b=geo(-.22,.93),angle=Math.acos(a.reduce((s,v,i)=>s+v*b[i],0));
+ const route=u=>project(a.map((v,i)=>(v*Math.sin((1-u)*angle)+b[i]*Math.sin(u*angle))/Math.sin(angle)),126+22*Math.sin(Math.PI*u));
+ path(x,seq(81,i=>route(i/80)),gold,3);
+ for(const u of [0,1,(t/3)%1]){const [i,j]=route(u);disk(x,i,j,6,white)}
+},'Show both endpoints and the entire route.');
+motion(data,'Agent orchestration','Work splits into parallel tasks. The final step waits for every branch to finish.','Workflow explainers, agent activity, dependency status','Fork, variable-duration branches and a synchronized join',2.8,(x,t)=>{
+ bg(x,'#e8eee5');const p=t%6;
+ for(let i=0;i<3;i++){
+  const y=65+i*85,u=clamp((p-.7)/(1.4+i*.85));
+  path(x,[[47,150],[107,y],[293,y],[353,150]],'#94a9a8',3);
+  rect(x,106,y-23,188,46,ink);rect(x,106,y+17,188*u,6,teal);
+  label(x,['Logs','Metrics','Traces'][i],200,y+4,white,16);
+  disk(x,278,y,6,u===1?'#7ae1b4':gold);
+ }
+ for(const a of [47,353]){disk(x,a,150,28,(a===47||p>=3.8)?teal:'#778885');label(x,a===47?'Run':'Join',a,155,white)}
+},'Show completed and pending tasks at the same time.');
+
+}
 }
 
 /* ================= Mount ================= */
