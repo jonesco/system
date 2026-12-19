@@ -917,7 +917,7 @@ function glStageU(st,frag,w,h,names){if(!hasGL())return null;const c=document.cr
 const ptr=(st,e)=>{const b=st.getBoundingClientRect();return [(e.clientX-b.left)/b.width*400,(e.clientY-b.top)/b.height*300];};
 /* ================= Specimens ================= */
 // The newest batch. Specimens with this added date show a New tag and the New filter; set it to the next batch's date when adding more.
-const NEW_BATCH='2026-12-18-b',isNew=it=>(it.batch||it.added)===NEW_BATCH;
+const NEW_BATCH='2026-12-18-c',isNew=it=>(it.batch||it.added)===NEW_BATCH;
 const G=[
 {key:'illustration',title:'Illustration',intro:'Pictures and surfaces. A few drift gently when motion is on, but the look is the point.',secs:[
 {t:'Vector and graphic',items:[
@@ -4255,12 +4255,12 @@ const disk=(x,a,b,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(a,b,r,0,TAU);x.fi
 const rect=(x,a,b,w,h,color)=>{x.fillStyle=color;x.fillRect(a,b,w,h)};
 const line=(x,a,b,c,d,color,width=2)=>{x.strokeStyle=color;x.lineWidth=width;x.beginPath();x.moveTo(a,b);x.lineTo(c,d);x.stroke()};
 const label=(x,t,a,b,col,size=14)=>{x.fillStyle=col;x.font='bold '+size+'px monospace';x.textAlign='center';x.fillText(t,a,b)};
-function slider(st,title,draw,start,max=100){
+function slider(st,title,draw,start,max=100,format=value=>value+(max===360?'°':'%')){
  const id='sp-control-'+title.toLowerCase();
  st.insertAdjacentHTML('beforeend',`<div class="pc sys-controls"><label for="${id}">${title}</label><input type="range" class="sys-slider" id="${id}" min="0" max="${max}" step="1" value="${start}"><output for="${id}" aria-live="off"></output></div>`);
  const input=st.querySelector('.sys-slider'),out=st.querySelector('output');
  function set(u){
-  const value=Math.round(u*max),text=value+(max===360?'°':'%');
+  const value=Math.round(u*max),text=format(value);
   if(out.textContent!==text){
    input.value=value;
    input.setAttribute('aria-valuetext',text);
@@ -4820,6 +4820,271 @@ latest(data,'Chart morphing','Five values move from bars to pie slices to a scat
   set((ease((p-1)/2)+ease((p-4)/2))/2);
  };
 },{try:true,look:'Interpolate between chart types using a consistent color and identity for every datum. Hold each view long enough to compare the values.',still:'Show the bar chart and let the reader choose a view.'});
+
+
+
+// December 18, third batch
+const third=(section,name,d,use,how,tags,art,options={})=>
+ add(section,name,d,use,how,tags,art,{...options,batch:'2026-12-18-c'});
+const gen='Generative',print='Print and texture',ink='#182032',cream='#fff2ce';
+third(period,'De Stijl','Unequal rectangles of primary color balance large fields of white across a black grid.','Editorial layouts, architecture, identity systems','SVG planar fills and continuous orthogonal rules',['SVG'],
+ paper('#fff9e9')+`<path d="M0 0H98V196H0Z" fill="#f5c528"/><path d="M111 0H312V144H111Z" fill="#cf3225"/>
+ <path d="M312 155H400V300H312Z" fill="#175298"/><path d="M0 244H98V300H0Z" fill="#171716"/>
+ <path d="M104 0V300M312 0V300M0 195H312M104 149H400M0 87H104M222 195V300M0 244H104M312 60H400" fill="none" stroke="#171716" stroke-width="12"/>`);
+third(period,'Suprematism','Flat shapes float at opposing angles, held in balance by their scale and distance.','Abstract posters, album covers, editorial graphics','Rotated SVG forms with no perspective or shadows',['SVG'],
+ paper('#f4efdf')+`<g transform="rotate(-28 200 150)">
+ <rect x="102" y="39" width="124" height="124" fill="#1d1b19"/><rect x="66" y="174" width="267" height="27" fill="#ca3725"/>
+ <rect x="245" y="53" width="22" height="109" fill="#e7ab1c"/><rect x="113" y="211" width="184" height="7" fill="#191b19"/>
+ <circle cx="302" cy="245" r="25" fill="#174c79"/><path d="M57 72L91 168H72Z" fill="#c63720"/></g>
+ <path d="M70 91L298 241" stroke="#e7b64b" stroke-width="5"/><circle cx="304" cy="53" r="15" fill="#d9422e"/>`);
+third(graphic,'String art','Straight threads form curved envelopes as the spacing between their endpoints changes.','Geometric emblems, optical patterns, posters','Canvas chords between regularly spaced pins',canvas,st=>{
+ const [,x]=cv(st);
+ slider(st,'Twist',u=>{
+  rect(x,0,0,400,300,ink);
+  const point=i=>[200+110*Math.cos(i*TAU/144),121+110*Math.sin(i*TAU/144)];
+  for(let i=0;i<144;i++){
+   const a=point(i),b=point(i+48+19*Math.cos(i*TAU*5/144+u*TAU));
+   line(x,...a,...b,i%2?'#fbc579cc':'#7bf3e6cc',.85);disk(x,...a,1.3,cream);
+  }
+ },25);
+},{try:true,params:'Keep all threads straight. Modulate the distance between paired pins periodically to shape the negative space.'});
+third('Interface surfaces','Brushed metal','Fine concentric grooves catch bands of light across a machined dial.','Hardware controls, audio equipment, industrial UI','Canvas angular highlights and seeded machining marks',canvas,st=>{
+ const [,x]=cv(st);
+ slider(st,'Highlight',u=>{
+  rect(x,0,0,400,300,'#24282e');
+  disk(x,200,129,100,'#101315');
+  for(let i=0;i<60;i++){
+   const a=i*TAU/60,dx=Math.sin(a),dy=-Math.cos(a),r=i%5?109:116;
+   line(x,200+104*dx,121+104*dy,200+r*dx,121+r*dy,i%5?'#7e858d':'#f9f7eb',i%5?1:2);
+  }
+  const g=x.createConicGradient(u*TAU,200,121);
+  ['#5d6771','#fcfcff','#808995','#c8cfd3','#555c63','#fafbff','#899199','#c5c7ca','#5d6771'].forEach((c,i)=>g.addColorStop(i/8,c));
+  disk(x,200,121,98,g);disk(x,200,121,92,'#51585e');disk(x,200,121,90,g);
+  const r=rng(77);
+  for(let j=0;j<340;j++){
+   x.beginPath();x.arc(200,121,r()*89,0,TAU);x.lineWidth=.42;
+   x.strokeStyle=r()>.5?'#ffffff38':'#00000026';x.stroke();
+  }
+  line(x,240,81,261,60,'#101315',6);line(x,240,81,261,60,'#ff622e',3);
+ },27);
+},{try:true,look:'Use directional hairline scratches that follow the machining path. Modulate broad, contrasting specular bands with the direction of the grain.'});
+third(print,'Terrazzo','Irregular stone chips of many sizes sit flush in a continuous colored binder.','Architectural surfaces, packaging, pattern fills','Seeded non-overlapping polygon packing',['Canvas'],st=>{
+ const [,x]=cv(st),r=rng(893),chips=[],colors=['#183e42','#f5d276','#b94b39','#fff3d8','#378581','#f4a087'];
+ rect(x,0,0,400,300,'#e9cdb2');
+ for(let i=0;i<2200;i++){
+  const a=r()*420-10,b=r()*320-10,R=2+18*(1-i/2200)**5*r();
+  if(chips.some(([c,d,s])=>(a-c)**2+(b-d)**2<(s+R+1)**2))continue;
+  chips.push([a,b,R]);const n=4+Math.floor(5*r()),angle=r()*TAU;
+  poly(x,Array.from({length:n},(_,j)=>{
+   const q=angle+j*TAU/n,k=R*(.58+.42*r());return [a+k*Math.cos(q),b+k*Math.sin(q)];
+  }),colors[Math.floor(r()*6)]);
+ }
+ for(let i=0;i<5000;i++)rect(x,r()*400,r()*300,1,1,i%2?'#ffffff40':'#4c35251f');
+});
+third(gen,'Phyllotaxis','Each new seed turns through the golden angle, creating interlocking spirals.','Botanical patterns, circular layouts, generative marks','Fermat spiral with square-root radial spacing',['Canvas'],st=>{
+ const [,x]=cv(st);rect(x,0,0,400,300,'#112f31');
+ for(let i=900;i>=0;i--){
+  const a=i*Math.PI*(3-Math.sqrt(5)),r=4.42*Math.sqrt(i),b=200+r*Math.cos(a),c=150+r*Math.sin(a);
+  x.save();x.translate(b,c);x.rotate(a+.5);
+  x.beginPath();x.ellipse(0,0,4.2,2.8,0,0,TAU);
+  x.fillStyle='hsl('+(27+i*.073)+' 75% '+(49+14*Math.sin(i*.035))+'%)';x.fill();x.restore();
+ }
+},{params:'Rotate by 137.508 degrees per point. Increase radius in proportion to the square root of the point index.'});
+third(gen,'Chladni patterns','Grains collect along the still lines of a vibrating plate. Change the mode to reveal new symmetries.','Acoustic diagrams, generative textures','Sampled nodal lines of paired standing waves',canvas,st=>{
+ const [,x]=cv(st),r=rng(803),samples=Array.from({length:32000},()=>[r(),r()]);
+ slider(st,'Mode',u=>{
+  rect(x,0,0,400,300,'#1a1727');
+  const m=2+Math.round(8*u),n=m%2?2:1;
+  for(const [a,b] of samples){
+   const h=Math.cos(m*Math.PI*a)*Math.cos(n*Math.PI*b)-Math.cos(m*Math.PI*b)*Math.cos(n*Math.PI*a);
+   if(Math.abs(h)<.095)disk(x,87+226*a,9+226*b,.84,Math.abs(h)<.035?'#fff3cb':'#ffa969');
+  }
+ },3,8,value=>'M '+(value+2));
+},{try:true,params:'Plot granular marks only where two perpendicular standing wave modes nearly cancel.'});
+
+
+third(data,'Sankey flow','A stream splits into three paths. Each ribbon keeps its width in proportion to its share of the total.','Traffic distribution, energy balances, funnels','Cubic Bézier bands with traveling flow markers',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#f7efde');
+ const flows=[[52,38,'#107268'],[31,145,'#d85733'],[17,229,'#5152a0']];
+ let y=90;
+ for(const [value,end,color] of flows){
+  const h=value*1.2;
+  x.beginPath();x.moveTo(65,y);x.bezierCurveTo(194,y,183,end,319,end);
+  x.lineTo(319,end+h);x.bezierCurveTo(183,end+h,194,y+h,65,y+h);x.closePath();x.fillStyle=color;x.fill();
+  for(let j=0;j<7;j++){
+   const u=(j+t*2)%7/7,v=1-u;
+   const a=65*v**3+3*194*v*v*u+3*183*v*u*u+319*u**3;
+   disk(x,a,y+(end-y)*ease(u)+h/2,2.7,'#fff5da');
+  }
+  rect(x,319,end,9,h,ink);label(x,value+'%',355,end+h/2+5,ink,15);y+=h;
+ }
+ rect(x,56,90,9,120,ink);label(x,'100',32,155,ink);
+}),{look:'Split a continuous ribbon into weighted branches. Conserve total band thickness at each junction and animate markers along the centerlines.',still:'Keep the weighted paths and end labels visible.'});
+third(data,'Live telemetry','A rolling latency trace crosses a threshold, changes color and returns to baseline.','Monitoring, sensor dashboards, incident timelines','Fixed time window with synthetic samples and threshold crossings',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#102431');
+ const latency=s=>28+5*Math.sin(s*4)+3*Math.sin(s*15)+2*Math.sin(43*s)+64*Math.exp(-(((s%10-5)/.72)**2));
+ for(let i=0;i<5;i++){const y=237-i*40;line(x,49,y,376,y,'#2d4752',1);label(x,String(i*25),26,y+4,'#9cbac1',12)}
+ x.setLineDash([5,4]);line(x,49,117,376,117,'#ffa879',1.5);x.setLineDash([]);
+ for(let i=1;i<=163;i++){
+  const s=t+10+(i-163)*.06,v=latency(s),a=49+i*2;
+  line(x,a-2,237-latency(s-.06)*1.6,a,237-v*1.6,v>75?'#ff8d65':'#69e1cd',2.6);
+ }
+ const v=latency(t+10),color=v>75?'#ff8d65':'#69e1cd';
+ disk(x,375,237-v*1.6,4.5,color);label(x,'LATENCY',84,40,'#e5f3f2',16);label(x,Math.round(v)+' ms',328,40,color,19);
+ label(x,'−10 s',66,264,'#9cbac1',12);label(x,'NOW',362,264,'#9cbac1',12);
+},7),{look:'Hold the latest sample at the right edge and shift history left on a stable scale. Highlight threshold excursions and sync the readout with the newest point.',still:'Show a full time window with one excursion.'});
+third(data,'Causal chain','Trace how a link failure reroutes traffic, fills a queue and delays requests. Scrub through the sequence.','Incident explainers, dependencies, troubleshooting','Time-staged node states and directional connectors',canvas,st=>{
+ const [,x]=cv(st),events=['Link failure','Traffic reroutes','Queue fills','Latency rises'];
+ function draw(u){
+  rect(x,0,0,400,300,'#efece0');
+  events.forEach((name,i)=>{
+   const a=56+i*32,b=36+i*55;
+   if(i){
+    const p=Math.max(0,Math.min(1,u*3-i+1));
+    line(x,a-32,b-55,a,b,'#b9b6ad',3);line(x,a-32,b-55,a-32+32*p,b-55+55*p,'#b03b28',3);
+   }
+  });
+  events.forEach((name,i)=>{
+   const a=56+i*32,b=36+i*55,active=u*3>=i;
+   disk(x,a,b,17,active?'#b03b28':'#d8d5ca');label(x,i+1,a,b+5,active?'white':ink);
+   x.fillStyle=active?ink:'#6d706e';x.font='bold 17px sans-serif';x.textAlign='left';x.fillText(name,a+29,b+6);
+  });
+ }
+ const {input,set}=slider(st,'Trace',draw,100);
+ let time=0,manual=false;
+ input.addEventListener('input',()=>{manual=true});
+ const btn=document.createElement('button');btn.className='sys-controls__btn';btn.textContent='Replay';
+ st.querySelector('.pc').append(btn);
+ btn.onclick=()=>{manual=false;time=0;set(motionOn?0:1)};
+ return (_,dt)=>{if(!manual){time=(time+dt)%7;set(Math.min(1,time/4.8))}};
+},{try:true,look:'Reveal one cause followed by its direct consequence. Keep earlier steps visible as each connecting path advances to the next event.',still:'Display the completed chain with manual inspection.'});
+third(camera,'Whip pan','A fast sideways move hides the cut between a desert and a nighttime skyline.','Scene changes, reels, travel sequences','Accelerated lateral camera move with temporal sampling',canvas,loopPlate((x,t)=>{
+ function scene(a,night){
+  x.save();x.translate(a,0);x.beginPath();x.rect(0,0,400,300);x.clip();
+  rect(x,0,0,400,300,night?'#322453':'#ffc583');
+  disk(x,night?107:284,94,55,night?'#fff0d9':'#f04b2b');
+  if(night){
+   for(let i=0;i<12;i++){
+    const y=111+Math.sin(i*4.2)*47;
+    rect(x,i*37,y,34,216,'#17152d');
+    for(let j=0;j<6;j++)if((i+j)%3)rect(x,i*37+7,y+11+j*17,12,6,'#fbac65');
+   }
+  }else{
+   poly(x,[[0,112],[61,112],[88,182],[193,215],[266,164],[287,164],[320,211],[400,175],[400,300],[0,300]],'#b75134');
+   rect(x,94,95,19,155,'#174b43');line(x,65,159,123,159,'#174b43',13);
+   line(x,65,165,65,124,'#174b43',13);line(x,123,165,123,138,'#174b43',13);
+  }
+  poly(x,[[0,219],[219,249],[400,210],[400,300],[0,300]],night?'#100e20':'#602f39');x.restore();
+ }
+ const side=Math.floor(t/3)%2,progress=t%3;
+ const samples=progress>2.28?10:1;
+ for(let i=0;i<samples;i++){
+  x.globalAlpha=1/(i+1);
+  const a=-400*ease((progress-2.35+i*.006)/.54);
+  scene(a,side);if(a<0)scene(a+400,!side);
+ }
+ x.globalAlpha=1;
+}),{look:'Accelerate a lateral pan into a streak of horizontal motion blur. Swap the scene at peak speed and decelerate along the same axis.',still:'Show one sharp, settled shot.'});
+third(camera,'Orbit camera','The camera circles a small architectural model. Nearby columns pass in front of distant ones.','Product turntables, spatial previews, architecture','Perspective projection with depth-sorted cube faces',canvas,st=>{
+ const [,x]=cv(st);
+ function draw(u){
+  const a=u*TAU,C=Math.cos(a),S=Math.sin(a);
+  rect(x,0,0,400,300,'#f7e6c8');
+  const project=([i,h,j])=>{
+   const z=i*S+j*C,d=10+.87*z-.49*h;
+   return [200+313*(i*C-j*S)/d,143-313*(.49*z+.87*h)/d,d];
+  };
+  const faces=[];
+  function box(i,j,w,h,color){
+   const vertices=Array.from({length:8},(_,k)=>project([i+(k&1?w:-w),k&2?h:0,j+(k&4?w:-w)]));
+   for(const [ids,shade] of [[[0,1,3,2],.08],[[4,5,7,6],.08],[[0,2,6,4],.34],[[1,3,7,5],.34],[[2,3,7,6],0]]){
+    const pts=ids.map(id=>vertices[id]);faces.push({pts,z:pts.reduce((n,p)=>n+p[2],0),color,shade});
+   }
+  }
+  poly(x,[[-3,0,-3],[3,0,-3],[3,0,3],[-3,0,3]].map(project),'#dac7a7');
+  box(-1.3,-1.25,.81,1.3,'#267873');box(1.3,-1.25,.81,2.85,'#ef7044');
+  box(1.3,1.25,.81,1.8,'#37517a');box(-1.3,1.25,.81,2.3,'#edb12f');
+  faces.sort((a,b)=>b.z-a.z).forEach(({pts,color,shade})=>{poly(x,pts,color);poly(x,pts,'rgba(20,18,43,'+shade+')')});
+ }
+ const {input,set}=slider(st,'Orbit',draw,35,360);
+ let angle=35/360,hold=0;
+ input.addEventListener('input',()=>{angle=input.valueAsNumber/360;hold=3});
+ return (_,dt)=>{if(hold>0){hold-=dt;return}angle=(angle+dt/14)%1;set(angle)};
+},{try:true,look:'Move around a fixed focal point at constant radius. Reproject geometry with changing perspective and keep occlusion consistent.',still:'Hold a three-quarter angle and permit manual rotation.'});
+
+
+third(effects,'Pendulum wave','Pendulums of different lengths drift out of sync, form waves and line up again.','Physics lessons, rhythm, looping installations','Small-angle pendulum periods tuned to a shared cycle',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#141c31');line(x,32,35,368,35,'#aeb1c3',4);
+ const bobs=[];
+ for(let i=0;i<15;i++){
+  const cycles=26+i,length=202*(26/cycles)**2,angle=.225*Math.cos(TAU*cycles*t/32);
+  const a=46+i*22,b=a+length*Math.sin(angle),y=35+length*Math.cos(angle);
+  line(x,a,35,b,y,'#8995b8',1.4);disk(x,a,35,3,cream);
+  bobs.push([b,y]);
+ }
+ bobs.forEach(([a,b],i)=>{disk(x,a,b,8,'hsl('+(168+i*12)+' 77% 68%)');disk(x,a-2,b-3,2,cream)});
+},3),{look:'Stagger pendulum frequencies by one extra swing per shared cycle. Let the resulting phase differences form waves, then return to alignment.',still:'Show the suspended array partway through its cycle.'});
+third(effects,'Domino cascade','One tile tips into the next. Each stays propped against its neighbor as the chain falls.','Chain reactions, dependencies, playful feedback','Hinged rectangles with contact-triggered timing',canvas,loopPlate((x,t)=>{
+ rect(x,0,0,400,300,'#f2d9b6');rect(x,0,206,400,94,'#21504a');
+ const phase=t%6,hit=Math.asin(20/80),settle=Math.acos(10/30);
+ for(let i=0;i<11;i++){
+  const p=Math.max(0,Math.min(1,(phase-.4-i*.35)/.35)),q=Math.max(0,Math.min(1,(phase-.75-i*.35)/.45));
+  const end=i===10?Math.PI/2:settle;
+  const angle=(hit*p*p+(end-hit)*q**1.25)*(1-ease((phase-5.1)/.8));
+  x.save();x.translate(17+30*i,206);x.rotate(angle);
+  rect(x,-10,-80,10,80,i%2?'#ca422b':'#252741');
+  rect(x,-10,-41,10,2,'#fff1db');
+  for(let j=0;j<3;j++)disk(x,-5,-70+10*j,2.1,cream);
+  disk(x,-5,-20,2.1,cream);x.restore();
+ }
+},2.1),{look:'Rotate rigid tiles around their bottom corners. Begin the next rotation on contact and keep fallen tiles leaning on their neighbors.',still:'Hold the leading edge of the cascade.'});
+third(effects,'Sand simulation','Grains fall through a narrow opening and build a sloped pile. Drag across the top to pour more.','Granular materials, interactive backgrounds, physics demos','Bottom-up cellular grid with randomized diagonal settling',canvas,st=>{
+ const [surface,x]=cv(st,160,120,2),r=rng(195),grid=new Uint8Array(160*120);
+ const colors=['#172238','#ffd580','#ed984a','#ffe6aa','#df7337','#81b4bd'];
+ let source=80,age=0,acc=0;
+ function reset(){
+  grid.fill(0);age=0;
+  for(let a=0;a<160;a++)if(Math.abs(a-80)>6){
+   const y=51-Math.floor(Math.abs(a-80)*.48);
+   grid[y*160+a]=grid[(y+1)*160+a]=5;
+  }
+ }
+ function step(){
+  if(++age>760)reset();
+  for(let y=118;y>=0;y--)for(let a=0;a<160;a++){
+   const k=y*160+a,g=grid[k];
+   if(!g||g===5)continue;
+   let dest=k+160;
+   if(grid[dest]){
+    const d=r()<.5?1:-1;
+    if(a+d>=0&&a+d<160&&!grid[dest+d])dest+=d;
+    else if(a-d>=0&&a-d<160&&!grid[dest-d])dest-=d;
+    else continue;
+   }
+   grid[k]=0;grid[dest]=g;
+  }
+  if(age<650)for(let i=0;i<7;i++){
+   const k=source+Math.floor(r()*11)-5;
+   if(!grid[k])grid[k]=1+(age>>5)%4;
+  }
+ }
+ function draw(){
+  rect(x,0,0,160,120,colors[0]);
+  for(let k=0;k<grid.length;k++)if(grid[k])rect(x,k%160,Math.floor(k/160),1,1,colors[grid[k]]);
+ }
+ surface.tabIndex=0;surface.style.cssText='touch-action:pan-y;cursor:crosshair;outline-offset:-4px';
+ surface.setAttribute('role','slider');surface.setAttribute('aria-label','Sand source position');
+ surface.setAttribute('aria-valuemin','6');surface.setAttribute('aria-valuemax','153');
+ function move(a){
+  source=Math.min(153,Math.max(6,Math.round(a)));surface.setAttribute('aria-valuenow',source);
+  if(!motionOn){for(let i=0;i<24;i++)step();draw()}
+ }
+ surface.onpointerdown=e=>{surface.setPointerCapture(e.pointerId);move(ptr(surface,e)[0]*.4)};
+ surface.onpointermove=e=>{if(surface.hasPointerCapture(e.pointerId))move(ptr(surface,e)[0]*.4)};
+ surface.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();move(source+(e.key==='ArrowLeft'?-8:8))}};
+ reset();for(let i=0;i<285;i++)step();move(source);draw();
+ return (_,dt)=>{acc+=dt;if(acc<1/60)return;while(acc>=1/60){step();acc-=1/60}draw()};
+},{try:true,look:'Simulate grains falling into empty cells below or diagonally around obstacles. Preserve settled grains and build visible slopes in bands of color.',still:'Show a settled pile and advance in discrete steps on direct input.'});
 
 
 }
