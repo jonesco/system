@@ -1171,14 +1171,29 @@ const G=[
    for(let u=-1;u<=1&&ok;u++)for(let v=-1;v<=1&&ok;v++){const o=seen.get((gx+u)+','+(gy+v));if(o&&Math.hypot(o[0]-px,o[1]-py)<gs)ok=false}
    if(!ok)continue;seen.set(gx+','+gy,[px,py]);x.moveTo(px+1.05,py);x.arc(px,py,1.05,0,TAU);
   }x.fill();}},
-{name:'Crosshatch',d:'Engraving-style shading from layered line directions.',use:'Vintage, literary or banknote-like treatments',how:'Canvas lines clipped by shading thresholds per angle',tags:['Canvas'],
- init(st){const [c,x]=cv(st);x.fillStyle='#F7EACB';x.fillRect(0,0,400,300);x.strokeStyle='#1F2433';x.lineWidth=.75;
-  const L=[[Math.PI/4,.18],[-Math.PI/4,.42],[0,.62],[Math.PI/2,.8]],sp=4.2;
-  for(const [a,thr] of L){const ca=Math.cos(a),sa=Math.sin(a);x.beginPath();
-   for(let o=-260;o<260;o+=sp){let on=false;for(let t=-260;t<=260;t+=1.5){const px=200+t*ca-o*sa,py=150+t*sa+o*ca,inb=px>=0&&px<=400&&py>=0&&py<=300;
-     if(inb&&shade(px,py)>thr){if(on)x.lineTo(px,py);else{x.moveTo(px,py);on=true;}}else on=false;}}
-   x.stroke();}
-  x.lineWidth=1.4;x.beginPath();x.arc(200,140,90,0,TAU);x.stroke();}},
+{name:'Crosshatch',d:'Engraving-style shading from layered line directions.',use:'Vintage, literary or banknote-like treatments',how:'Canvas lines clipped by shading thresholds per angle, with five hatch directions and cast shadows',tags:['Canvas'],
+ init(st){const [c,x]=cv(st);
+  x.fillStyle='#F7EACB';x.fillRect(0,0,400,300);
+  const Lx=-.5,Ly=-.6,Lz=.62,M=Math.hypot(Lx,Ly,Lz),sph={x:128,y:138,R:72},cyl={x:276,y:218,rx:42,top:104,ry:14};
+  const tone=(px,py)=>{
+   const dx=(px-sph.x)/sph.R,dy=(py-sph.y)/sph.R,q=dx*dx+dy*dy;
+   if(q<1){const z=Math.sqrt(1-q);return Math.min(1,Math.max(.04,1-Math.max(0,(dx*Lx+dy*Ly+z*Lz)/M)*1.05)+.12*Math.pow(1-z,3))}
+   const nx=(px-cyl.x)/cyl.rx,ex=nx*nx+Math.pow((py-cyl.top)/cyl.ry,2);
+   if(ex<1)return .16;
+   if(Math.abs(nx)<1&&py>=cyl.top&&py<=cyl.y+cyl.ry*Math.sqrt(1-nx*nx)){const z=Math.sqrt(1-nx*nx);return Math.min(1,Math.max(.1,1-Math.max(0,(nx*Lx+z*Lz)/M)*1.05)+.1*Math.pow(1-z,3))}
+   const s1=Math.pow((px-(sph.x+78))/96,2)+Math.pow((py-(sph.y+sph.R-4))/16,2),s2=Math.pow((px-(cyl.x+40))/58,2)+Math.pow((py-(cyl.y+4))/12,2);
+   return s1<1||s2<1?.86:0;
+  };
+  x.strokeStyle='#1F2433';x.lineCap='butt';
+  for(const [a,thr] of [[Math.PI/4,.12],[-Math.PI/4,.3],[0,.5],[Math.PI/2,.7],[Math.PI/6,.86]]){
+   const ca=Math.cos(a),sa=Math.sin(a);x.lineWidth=.8;x.beginPath();
+   for(let o=-260;o<260;o+=3.4){let on=false;for(let t=-260;t<=260;t+=1.4){
+    const px=200+t*ca-o*sa,py=150+t*sa+o*ca,ok=px>=0&&px<=400&&py>=0&&py<=300&&tone(px,py)>thr;
+    if(ok){on?x.lineTo(px,py):(x.moveTo(px,py),on=true)}else on=false}}
+   x.stroke();
+  }
+  x.lineWidth=1.3;x.beginPath();x.arc(sph.x,sph.y,sph.R,0,TAU);x.stroke();
+  x.beginPath();x.ellipse(cyl.x,cyl.top,cyl.rx,cyl.ry,0,0,TAU);x.moveTo(cyl.x-cyl.rx,cyl.top);x.lineTo(cyl.x-cyl.rx,cyl.y);x.moveTo(cyl.x+cyl.rx,cyl.top);x.lineTo(cyl.x+cyl.rx,cyl.y);x.ellipse(cyl.x,cyl.y,cyl.rx,cyl.ry,0,0,Math.PI);x.stroke();}},
 {name:'Watercolor wash',d:'Translucent layers of pigment flow into one another, often leaving soft blooms and darker edges.',use:'Gentle brands, greetings, children’s content',how:'SVG displacement filter over shapes with multiply blend',tags:['SVG'],
  stage:svg('<defs><filter id="wcf" x="-30%" y="-30%" width="160%" height="160%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="4" result="t"/><feDisplacementMap in="SourceGraphic" in2="t" scale="26" xChannelSelector="R" yChannelSelector="G"/></filter><filter id="wcp" filterUnits="userSpaceOnUse" x="0" y="0" width="400" height="300"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix type="matrix" values="0 0 0 0 .3  0 0 0 0 .25  0 0 0 0 .2  0 0 0 .12 0"/></filter></defs><rect width="400" height="300" fill="#F8EACC"/><g filter="url(#wcf)"><circle cx="150" cy="135" r="78" fill="#E86A92" fill-opacity=".5" stroke="#C94572" stroke-opacity=".35" stroke-width="3" style="mix-blend-mode:multiply"/><circle cx="238" cy="148" r="84" fill="#5AA9E6" fill-opacity=".5" stroke="#2E7DBF" stroke-opacity=".35" stroke-width="3" style="mix-blend-mode:multiply"/><ellipse cx="196" cy="208" rx="86" ry="50" fill="#F9C74F" fill-opacity=".55" stroke="#D9A21F" stroke-opacity=".35" stroke-width="3" style="mix-blend-mode:multiply"/></g><rect width="400" height="300" filter="url(#wcp)"/>')},
 {name:'Hand-drawn sketch',d:'Loose, overlapping strokes, construction lines and quick hatching preserve the movement of the drawing hand.',use:'Wireframes, explainers, early-stage pitches',how:'Canvas lines jittered and drawn twice, handwriting font',tags:['Canvas'],
